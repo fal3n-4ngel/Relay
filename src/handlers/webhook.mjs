@@ -17,6 +17,7 @@ export function handleWebhook(eventType, payload = {}) {
 
   const html = renderLayout({
     badge: `${eventType} · ${source}`,
+    jpLabel: '信号',
     title,
     bodyHtml: `${messageHtml}${renderMetaTable(rest)}`,
     footer: `relay · ${eventType} · ${new Date().toISOString()}`,

@@ -1,43 +1,82 @@
 import { escapeHtml, renderLayout } from '../templates.mjs';
 
+function renderItems(items) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return '<p style="margin:0;color:#7a6c5d;">No items.</p>';
+  }
+
+  return items
+    .map((item, idx) => {
+      const itemTitle = escapeHtml(item.title || 'Update');
+      const linked = item.url
+        ? `<a href="${escapeHtml(item.url)}" style="color:#121212;text-decoration:none;font-weight:600;border-bottom:1px solid #d9cbb8;">${itemTitle}</a>`
+        : `<span style="font-weight:600;color:#121212;">${itemTitle}</span>`;
+      const badge = item.badge
+        ? `<span style="display:inline-block;margin-left:8px;padding:1px 8px;font-size:11px;font-weight:600;letter-spacing:0.04em;border-radius:999px;background:#fff0de;color:${item.ok === false ? '#9e3237' : '#5e4b3c'};">${escapeHtml(item.badge)}</span>`
+        : '';
+      const body = item.body
+        ? `<div style="color:#5c5349;font-size:13px;margin-top:4px;">${escapeHtml(item.body)}</div>`
+        : '';
+      const border = idx < items.length - 1 ? 'border-bottom:1px solid #f0ebe3;' : '';
+      return `<div style="padding:11px 0;${border}">${linked}${badge}${body}</div>`;
+    })
+    .join('');
+}
+
 /**
  * Handler for `daily_digest` (or `digest`) events.
- * Expected payload: { title?, date?, summary?, items?: Array<{ title, body?, url? }> }
+ * Supports either `sections: [{ title, jpLabel?, items }]` or flat `items: [...]`.
  */
 export function handleDigest(eventType, payload = {}) {
   const date = payload.date || new Date().toISOString().slice(0, 10);
   const title = payload.title || `Daily Digest — ${date}`;
+  const sections = Array.isArray(payload.sections) ? payload.sections : null;
   const items = Array.isArray(payload.items) ? payload.items : [];
 
-  const itemsHtml = items.length
-    ? `<div style="margin-top:8px;">${items
-        .map((item) => {
-          const itemTitle = escapeHtml(item.title || 'Update');
-          const linked = item.url
-            ? `<a href="${escapeHtml(item.url)}" style="color:#3b5263;text-decoration:none;font-weight:500;border-bottom:1px solid #c9d2d8;">${itemTitle}</a>`
-            : `<span style="font-weight:500;color:#1e2421;">${itemTitle}</span>`;
-          const body = item.body ? `<div style="color:#68706c;font-size:13px;margin-top:4px;">${escapeHtml(item.body)}</div>` : '';
-          return `<div style="padding:12px 0;border-bottom:1px solid #eef0ee;">${linked}${body}</div>`;
-        })
-        .join('')}</div>`
-    : '<p style="margin:12px 0 0;color:#68706c;">No items in this digest.</p>';
+  let bodyHtml = '';
+  if (sections && sections.length > 0) {
+    bodyHtml = sections
+      .map((section, idx) => {
+        const marginTop = idx === 0 ? '0' : '28px';
+        const jp = section.jpLabel
+          ? `<span style="margin-left:8px;font-family:-apple-system,sans-serif;font-size:11px;font-weight:500;letter-spacing:0.1em;color:#b1454a;">${escapeHtml(section.jpLabel)}</span>`
+          : '';
+        return `<div style="margin-top:${marginTop};">
+          <h2 style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:500;color:#121212;">${escapeHtml(section.title)}${jp}</h2>
+          ${renderItems(section.items)}
+        </div>`;
+      })
+      .join('');
+  } else {
+    bodyHtml = renderItems(items);
+  }
 
-  const summaryHtml = payload.summary
-    ? `<p style="margin:0 0 16px;white-space:pre-wrap;">${escapeHtml(payload.summary)}</p>`
-    : '';
+  const highlightHtml = payload.summary ? escapeHtml(payload.summary) : '';
 
   const html = renderLayout({
-    badge: `DIGEST · ${date}`,
+    badge: `DAILY DIGEST · ${date}`,
+    jpLabel: '日次',
     title,
-    bodyHtml: `${summaryHtml}${itemsHtml}`,
+    highlightHtml,
+    bodyHtml,
     footer: `relay · ${eventType} · ${new Date().toISOString()}`,
   });
 
-  const itemsText = items
-    .map((item) => `- ${item.title || 'Update'}${item.body ? `: ${item.body}` : ''}${item.url ? ` (${item.url})` : ''}`)
-    .join('\n');
+  const sectionsText = sections
+    ? sections
+        .map(
+          (s) =>
+            `## ${s.title}\n` +
+            (s.items || [])
+              .map((i) => `- ${i.title}${i.badge ? ` [${i.badge}]` : ''}${i.body ? `: ${i.body}` : ''}${i.url ? ` (${i.url})` : ''}`)
+              .join('\n')
+        )
+        .join('\n\n')
+    : items
+        .map((i) => `- ${i.title || 'Update'}${i.body ? `: ${i.body}` : ''}${i.url ? ` (${i.url})` : ''}`)
+        .join('\n');
 
-  const text = `${title}\n\n${payload.summary ? `${payload.summary}\n\n` : ''}${itemsText || 'No items.'}`;
+  const text = `${title}\n\n${payload.summary ? `${payload.summary}\n\n` : ''}${sectionsText || 'No items.'}`;
 
   return {
     to: payload.to,

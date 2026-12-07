@@ -26,6 +26,21 @@ test('routeEvent maps alert, daily_digest, and unknown webhook events', () => {
   assert.equal(digestEmail.subject, 'Daily Digest — 2026-12-07');
   assert.match(digestEmail.html, /Backup succeeded/);
 
+  const sectionedDigest = routeEvent('daily_digest', {
+    date: '2026-12-07',
+    title: 'Morning Briefing — 2026-12-07',
+    summary: 'All 3 sites operational',
+    sections: [
+      {
+        title: 'Sites & Uptime',
+        jpLabel: '稼働状況',
+        items: [{ title: 'adithyakrishnan.com', badge: '200 · 80ms', ok: true }],
+      },
+    ],
+  });
+  assert.match(sectionedDigest.html, /Sites &amp; Uptime/);
+  assert.match(sectionedDigest.html, /adithyakrishnan\.com/);
+
   const customEmail = routeEvent('user.signup', {
     source: 'my-app',
     email: 'ada@example.com',

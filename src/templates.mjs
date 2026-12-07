@@ -11,28 +11,46 @@ export function escapeHtml(value) {
 }
 
 /**
- * Wrap email body HTML in a minimal, cool, calm Japanese-inspired layout.
+ * Wrap email body HTML in a minimal, cool, calm Japanese editorial layout
+ * inspired by warm washi cream (#fff0de), sumi ink (#121212), and crimson (#b1454a).
  */
 export function renderLayout({
   badge,
+  jpLabel = '通知',
   title,
+  highlightHtml = '',
   bodyHtml,
   footer = 'relay',
-  accent = '#3b5263',
+  accent = '#b1454a',
 }) {
   return `<!doctype html>
 <html>
-  <body style="margin:0;padding:40px 16px;background:#f2f4f3;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;color:#1e2421;-webkit-font-smoothing:antialiased;">
-    <div style="max-width:560px;margin:0 auto;background:#fbfbfa;border:1px solid #e2e6e3;border-radius:4px;overflow:hidden;">
-      <div style="height:2px;background:${escapeHtml(accent)};"></div>
-      <div style="padding:32px 32px 24px;border-bottom:1px solid #eceeed;">
-        ${badge ? `<div style="margin-bottom:12px;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;color:#68706c;">${escapeHtml(badge)}</div>` : ''}
-        <h1 style="margin:0;font-size:20px;font-weight:500;line-height:1.45;letter-spacing:-0.01em;color:#1e2421;">${escapeHtml(title)}</h1>
+  <body style="margin:0;padding:36px 16px;background:#f3efea;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;color:#121212;-webkit-font-smoothing:antialiased;">
+    <div style="max-width:580px;margin:0 auto;background:#ffffff;border:1px solid #e6dfd5;border-radius:2px;overflow:hidden;">
+      <!-- Crimson editorial header -->
+      <div style="background:${escapeHtml(accent)};padding:28px 32px;color:#fff0de;">
+        <table style="width:100%;border-collapse:collapse;">
+          <tr>
+            <td style="vertical-align:top;">
+              ${badge ? `<div style="margin-bottom:10px;font-size:11px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:#fff0de;opacity:0.85;">${escapeHtml(badge)}</div>` : ''}
+              <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:500;line-height:1.3;color:#ffffff;">${escapeHtml(title)}</h1>
+            </td>
+            <td style="vertical-align:top;text-align:right;width:48px;">
+              <div style="font-size:16px;line-height:1.2;letter-spacing:0.15em;color:#fff0de;opacity:0.45;font-weight:600;">${escapeHtml(jpLabel)}</div>
+            </td>
+          </tr>
+        </table>
       </div>
-      <div style="padding:28px 32px;font-size:14px;line-height:1.75;color:#2f3632;">
+
+      ${highlightHtml ? `<div style="background:#fff0de;padding:16px 32px;border-bottom:1px solid #eadbc8;font-size:13.5px;line-height:1.6;color:#2b231d;">${highlightHtml}</div>` : ''}
+
+      <!-- Main content -->
+      <div style="padding:28px 32px;font-size:14px;line-height:1.7;color:#2c2c2c;">
         ${bodyHtml}
       </div>
-      <div style="padding:16px 32px;background:#f7f8f7;border-top:1px solid #eceeed;font-size:11px;letter-spacing:0.04em;color:#7d8580;">
+
+      <!-- Footer -->
+      <div style="padding:16px 32px;background:#fff0de;border-top:1px solid #eadbc8;font-size:11px;letter-spacing:0.06em;color:#6b5c4d;">
         ${escapeHtml(footer)}
       </div>
     </div>
@@ -52,11 +70,11 @@ export function renderMetaTable(meta) {
     .map(([key, val]) => {
       const formatted = typeof val === 'object' ? JSON.stringify(val) : String(val);
       return `<tr>
-        <td style="padding:10px 16px 10px 0;font-size:12px;font-weight:500;letter-spacing:0.04em;color:#68706c;vertical-align:top;white-space:nowrap;border-bottom:1px solid #eef0ee;">${escapeHtml(key)}</td>
-        <td style="padding:10px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#1e2421;word-break:break-word;border-bottom:1px solid #eef0ee;">${escapeHtml(formatted)}</td>
+        <td style="padding:10px 16px 10px 0;font-size:12px;font-weight:600;letter-spacing:0.05em;color:#7a6c5d;vertical-align:top;white-space:nowrap;border-bottom:1px solid #f0ebe3;">${escapeHtml(key)}</td>
+        <td style="padding:10px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#121212;word-break:break-word;border-bottom:1px solid #f0ebe3;">${escapeHtml(formatted)}</td>
       </tr>`;
     })
     .join('');
 
-  return `<table style="width:100%;border-collapse:collapse;margin-top:24px;border-top:1px solid #eef0ee;">${rows}</table>`;
+  return `<table style="width:100%;border-collapse:collapse;margin-top:24px;border-top:1px solid #f0ebe3;">${rows}</table>`;
 }
