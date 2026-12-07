@@ -1,0 +1,14 @@
+{
+  "name": "relay",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Personal event processor powered by GitHub Actions and Resend",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "process": "node src/process.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -1,0 +1,41 @@
+name: Daily Digest
+
+on:
+  schedule:
+    # Runs daily at 08:00 IST (02:30 UTC)
+    - cron: '30 2 * * *'
+  workflow_dispatch:
+
+jobs:
+  build-digest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      payload: ${{ steps.collect.outputs.payload }}
+    steps:
+      - name: Collect daily summary
+        id: collect
+        run: |
+          DATE=$(date -u +%Y-%m-%d)
+          PAYLOAD=$(node -e "
+            console.log(JSON.stringify({
+              date: '$DATE',
+              summary: 'Daily heartbeat from relay.',
+              items: [
+                {
+                  title: 'Workflow status',
+                  body: 'Scheduled actions are active and running normally.',
+                  url: 'https://github.com/${{ github.repository }}/actions'
+                }
+              ]
+            }));
+          ")
+          echo "payload=$PAYLOAD" >> "$GITHUB_OUTPUT"
+
+  notify:
+    needs: build-digest
+    uses: ./.github/workflows/process-event.yml
+    with:
+      event_type: daily_digest
+      payload: ${{ needs.build-digest.outputs.payload }}
+    secrets: inherit

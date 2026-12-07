@@ -1,0 +1,50 @@
+name: Process Event
+
+on:
+  repository_dispatch:
+  workflow_dispatch:
+    inputs:
+      event_type:
+        description: Event type (e.g. alert, daily_digest, custom_event)
+        required: true
+        default: alert
+        type: string
+      payload:
+        description: JSON payload for the event
+        required: false
+        default: '{"title":"Manual Test","message":"Triggered via workflow_dispatch"}'
+        type: string
+  workflow_call:
+    inputs:
+      event_type:
+        description: Event type to process
+        required: true
+        type: string
+      payload:
+        description: JSON payload for the event
+        required: false
+        default: '{}'
+        type: string
+
+jobs:
+  process:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Process event and send email via Resend
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_FROM: ${{ secrets.RESEND_FROM }}
+          RESEND_TO: ${{ secrets.RESEND_TO }}
+          RESEND_REPLY_TO: ${{ secrets.RESEND_REPLY_TO }}
+          EVENT_TYPE: ${{ inputs.event_type || github.event.action || 'alert' }}
+          EVENT_PAYLOAD: ${{ inputs.payload || (github.event.client_payload && toJson(github.event.client_payload)) || '{}' }}
+        run: node src/process.mjs
