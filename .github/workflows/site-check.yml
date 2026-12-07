@@ -1,0 +1,40 @@
+name: Site Check
+
+on:
+  schedule:
+    # Runs every 6 hours (00:00, 06:00, 12:00, 18:00 UTC)
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  check-sites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      payload: ${{ steps.collect.outputs.payload }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Check personal sites and SSL certificates
+        id: collect
+        run: |
+          PAYLOAD=$(node src/collectors/site-check.mjs)
+          {
+            echo "payload<<RELAY_EOF"
+            echo "$PAYLOAD"
+            echo "RELAY_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+  notify:
+    needs: check-sites
+    uses: ./.github/workflows/process-event.yml
+    with:
+      event_type: alert
+      payload: ${{ needs.check-sites.outputs.payload }}
+    secrets: inherit
