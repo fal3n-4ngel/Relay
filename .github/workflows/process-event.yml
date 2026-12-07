@@ -29,6 +29,7 @@ on:
 jobs:
   process:
     runs-on: ubuntu-latest
+    environment: PRD
     timeout-minutes: 5
     steps:
       - name: Checkout repository
