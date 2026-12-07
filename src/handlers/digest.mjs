@@ -10,27 +10,27 @@ export function handleDigest(eventType, payload = {}) {
   const items = Array.isArray(payload.items) ? payload.items : [];
 
   const itemsHtml = items.length
-    ? `<ul style="margin:12px 0 0;padding-left:20px;">${items
+    ? `<div style="margin-top:8px;">${items
         .map((item) => {
           const itemTitle = escapeHtml(item.title || 'Update');
           const linked = item.url
-            ? `<a href="${escapeHtml(item.url)}" style="color:#0969da;text-decoration:none;font-weight:600;">${itemTitle}</a>`
-            : `<strong>${itemTitle}</strong>`;
-          const body = item.body ? `<div style="color:#57606a;margin-top:2px;">${escapeHtml(item.body)}</div>` : '';
-          return `<li style="margin-bottom:10px;">${linked}${body}</li>`;
+            ? `<a href="${escapeHtml(item.url)}" style="color:#3b5263;text-decoration:none;font-weight:500;border-bottom:1px solid #c9d2d8;">${itemTitle}</a>`
+            : `<span style="font-weight:500;color:#1e2421;">${itemTitle}</span>`;
+          const body = item.body ? `<div style="color:#68706c;font-size:13px;margin-top:4px;">${escapeHtml(item.body)}</div>` : '';
+          return `<div style="padding:12px 0;border-bottom:1px solid #eef0ee;">${linked}${body}</div>`;
         })
-        .join('')}</ul>`
-    : '<p style="margin:12px 0 0;color:#57606a;">No items in this digest.</p>';
+        .join('')}</div>`
+    : '<p style="margin:12px 0 0;color:#68706c;">No items in this digest.</p>';
 
   const summaryHtml = payload.summary
-    ? `<p style="margin:0 0 12px;white-space:pre-wrap;">${escapeHtml(payload.summary)}</p>`
+    ? `<p style="margin:0 0 16px;white-space:pre-wrap;">${escapeHtml(payload.summary)}</p>`
     : '';
 
   const html = renderLayout({
     badge: `DIGEST · ${date}`,
     title,
     bodyHtml: `${summaryHtml}${itemsHtml}`,
-    footer: `Event: ${eventType} · ${new Date().toISOString()}`,
+    footer: `relay · ${eventType} · ${new Date().toISOString()}`,
   });
 
   const itemsText = items

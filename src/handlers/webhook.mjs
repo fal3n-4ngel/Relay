@@ -19,7 +19,7 @@ export function handleWebhook(eventType, payload = {}) {
     badge: `${eventType} · ${source}`,
     title,
     bodyHtml: `${messageHtml}${renderMetaTable(rest)}`,
-    footer: `Event: ${eventType} · ${new Date().toISOString()}`,
+    footer: `relay · ${eventType} · ${new Date().toISOString()}`,
   });
 
   const text = `${title}\n\n${message ? `${message}\n\n` : ''}${Object.keys(rest).length ? JSON.stringify(rest, null, 2) : ''}`.trim();
