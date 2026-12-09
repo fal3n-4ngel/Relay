@@ -19,24 +19,25 @@ function parseMaybeJson(value) {
 
 function renderItems(items, theme = THEMES.green) {
   if (!Array.isArray(items) || items.length === 0) {
-    return '<p style="margin:0;color:#59636e;">No items.</p>';
+    return '<p style="margin:0;color:#6c736d;">No items.</p>';
   }
 
-  return `<ul style="margin:0;padding-left:18px;">${items
-    .map((item) => {
+  return items
+    .map((item, idx) => {
       const itemTitle = escapeHtml(item.title || 'Update');
       const linked = item.url
-        ? `<a href="${escapeHtml(item.url)}" style="color:#1f2328;text-decoration:none;font-weight:600;border-bottom:1px solid #d0d7de;">${itemTitle}</a>`
-        : `<strong style="color:#1f2328;">${itemTitle}</strong>`;
+        ? `<a href="${escapeHtml(item.url)}" style="color:#1f2421;text-decoration:none;font-weight:600;border-bottom:1px solid #c9d1c7;">${itemTitle}</a>`
+        : `<strong style="color:#1f2421;">${itemTitle}</strong>`;
       const badge = item.badge
-        ? ` <span style="display:inline-block;margin-left:6px;padding:1px 7px;font-size:11px;font-weight:600;border-radius:4px;background:${item.ok === false ? THEMES.red.pillBg : theme.pillBg};color:${item.ok === false ? THEMES.red.pillText : theme.pillText};border:1px solid ${item.ok === false ? THEMES.red.pillBorder : theme.pillBorder};">${escapeHtml(item.badge)}</span>`
+        ? ` <span style="display:inline-block;margin-left:6px;padding:1px 7px;font-size:11px;font-weight:500;border-radius:4px;background:${item.ok === false ? THEMES.red.pillBg : theme.pillBg};color:${item.ok === false ? THEMES.red.pillText : theme.pillText};border:1px solid ${item.ok === false ? THEMES.red.pillBorder : theme.pillBorder};">${escapeHtml(item.badge)}</span>`
         : '';
       const body = item.body
-        ? `<div style="color:#59636e;font-size:13.5px;margin-top:3px;">${escapeHtml(item.body)}</div>`
+        ? `<div style="color:#5c635d;font-size:13.5px;margin-top:4px;">${escapeHtml(item.body)}</div>`
         : '';
-      return `<li style="margin-bottom:12px;">${linked}${badge}${body}</li>`;
+      const border = idx < items.length - 1 ? 'border-bottom:1px solid #efece4;' : '';
+      return `<div style="padding:12px 0;${border}">${linked}${badge}${body}</div>`;
     })
-    .join('')}</ul>`;
+    .join('');
 }
 
 /**
@@ -59,6 +60,7 @@ export function handleDigest(eventType, payload = {}) {
         const btn = section.url ? renderButton(section.cta || 'Open link', section.url, THEMES.green) : '';
         return renderCard({
           pill: section.title,
+          jpLabel: section.jpLabel || '',
           bodyHtml: `${renderItems(section.items, THEMES.green)}${btn}`,
           theme: THEMES.green,
         });
