@@ -42,6 +42,19 @@ test('routeEvent maps alert, daily_digest, and unknown webhook events', () => {
   assert.match(sectionedDigest.html, /Sites &amp; Uptime/);
   assert.match(sectionedDigest.html, /adithyakrishnan\.com/);
 
+  const sheetDigest = routeEvent('daily_digest', {
+    title: 'SDE 2 Job Digest',
+    summary: '10 new openings found',
+    items: JSON.stringify([{ title: 'SDE II at Google', body: 'Bengaluru', url: 'https://careers.google.com' }]),
+  });
+  assert.match(sheetDigest.html, /SDE II at Google/);
+
+  const messageDigest = routeEvent('daily_digest', {
+    title: 'Plain Digest',
+    message: 'Line 1\nLine 2',
+  });
+  assert.match(messageDigest.html, /Line 1\nLine 2/);
+
   const customEmail = routeEvent('user.signup', {
     source: 'my-app',
     email: 'ada@example.com',

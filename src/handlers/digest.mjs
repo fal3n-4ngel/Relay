@@ -23,15 +23,29 @@ function renderItems(items) {
     .join('');
 }
 
+function parseMaybeJson(value) {
+  if (typeof value !== 'string') return value;
+  const trimmed = value.trim();
+  if (!trimmed.startsWith('[') && !trimmed.startsWith('{')) return value;
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    return value;
+  }
+}
+
 /**
  * Handler for `daily_digest` (or `digest`) events.
- * Supports either `sections: [{ title, jpLabel?, items }]` or flat `items: [...]`.
+ * Supports `sections: [...]`, `items: [...]` (or JSON strings of either), or plain `message`.
  */
 export function handleDigest(eventType, payload = {}) {
   const date = payload.date || new Date().toISOString().slice(0, 10);
   const title = payload.title || `Daily Digest — ${date}`;
-  const sections = Array.isArray(payload.sections) ? payload.sections : null;
-  const items = Array.isArray(payload.items) ? payload.items : [];
+  const rawSections = parseMaybeJson(payload.sections);
+  const rawItems = parseMaybeJson(payload.items);
+  const sections = Array.isArray(rawSections) ? rawSections : null;
+  const items = Array.isArray(rawItems) ? rawItems : [];
+  const message = typeof payload.message === 'string' ? payload.message.trim() : '';
 
   let bodyHtml = '';
   if (sections && sections.length > 0) {
@@ -47,8 +61,12 @@ export function handleDigest(eventType, payload = {}) {
         </div>`;
       })
       .join('');
-  } else {
+  } else if (items.length > 0) {
     bodyHtml = renderItems(items);
+  } else if (message) {
+    bodyHtml = `<p style="margin:0;white-space:pre-wrap;">${escapeHtml(message)}</p>`;
+  } else {
+    bodyHtml = renderItems([]);
   }
 
   const highlightHtml = payload.summary ? escapeHtml(payload.summary) : '';
@@ -72,9 +90,11 @@ export function handleDigest(eventType, payload = {}) {
               .join('\n')
         )
         .join('\n\n')
-    : items
-        .map((i) => `- ${i.title || 'Update'}${i.body ? `: ${i.body}` : ''}${i.url ? ` (${i.url})` : ''}`)
-        .join('\n');
+    : items.length > 0
+        ? items
+            .map((i) => `- ${i.title || 'Update'}${i.body ? `: ${i.body}` : ''}${i.url ? ` (${i.url})` : ''}`)
+            .join('\n')
+        : message;
 
   const text = `${title}\n\n${payload.summary ? `${payload.summary}\n\n` : ''}${sectionsText || 'No items.'}`;
 
