@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { processEvent, parsePayload } from '../src/process.mjs';
 import { routeEvent } from '../src/handlers/index.mjs';
+import { createApp } from '../src/app.mjs';
 
 test('parsePayload handles empty and valid JSON', () => {
   assert.deepEqual(parsePayload(''), {});
@@ -74,4 +75,41 @@ test('processEvent sends in dryRun mode and sanitizes Resend tags', async () => 
   assert.equal(res.body.from, 'relay@example.com');
   assert.deepEqual(res.body.to, ['me@example.com']);
   assert.deepEqual(res.body.tags, [{ name: 'event_type', value: 'app_deploy_failed' }]);
+});
+
+test('Hono app serves /health and enforces x-relay-secret on POST /events', async () => {
+  const app = createApp(() => ({
+    RELAY_SECRET: 'super-secret',
+    DRY_RUN: 'true',
+    RESEND_FROM: 'relay@example.com',
+    RESEND_TO: 'me@example.com',
+  }));
+
+  const healthRes = await app.request('/health');
+  assert.equal(healthRes.status, 200);
+  const healthJson = await healthRes.json();
+  assert.equal(healthJson.ok, true);
+
+  const unauthRes = await app.request('/events', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ event_type: 'alert', payload: { title: 'Hi' } }),
+  });
+  assert.equal(unauthRes.status, 401);
+
+  const okRes = await app.request('/events', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-relay-secret': 'super-secret',
+    },
+    body: JSON.stringify({
+      event_type: 'alert',
+      payload: { title: 'Sheet Ping', message: 'From Apps Script' },
+    }),
+  });
+  assert.equal(okRes.status, 200);
+  const okJson = await okRes.json();
+  assert.equal(okJson.ok, true);
+  assert.equal(okJson.id, 'dry-run');
 });

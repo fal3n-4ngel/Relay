@@ -10,5 +10,8 @@
   },
   "engines": {
     "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "hono": "^5.0.0"
   }
 }

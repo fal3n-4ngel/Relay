@@ -1,59 +1,58 @@
 # relay
 
-Personal event processor powered by **GitHub Actions** and **Resend**.
+Personal event processor powered by **Hono (Vercel)**, **GitHub Actions**, and **Resend**.
 
-Accepts events from external apps (`repository_dispatch`) or internal scheduled/manual workflows (`workflow_call` / `workflow_dispatch`), formats them, and sends emails via Resend.
+Accepts events over HTTP (`POST /events` on Vercel — ideal for Google Sheets Apps Script & external apps) as well as internal scheduled GitHub Actions (`site-check.yml`, `daily-digest.yml`).
 
-## Setup
+## 1. Deploy API on Vercel
 
-Add these secrets in **Settings → Secrets and variables → Actions**:
+Import `fal3n-4ngel/relay` into Vercel (framework preset: **Other** / zero-config) and set these **Environment Variables**:
 
-| Secret | Required | Description |
+| Variable | Required | Description |
 | --- | --- | --- |
 | `RESEND_API_KEY` | Yes | Your Resend API key (`re_...`) |
 | `RESEND_TO` | Yes | Default recipient email (comma-separated for multiple) |
-| `RESEND_FROM` | Recommended | Verified sender, e.g. `relay <alerts@yourdomain.com>` (defaults to `relay <onboarding@resend.dev>`) |
+| `RESEND_FROM` | Recommended | Verified sender, e.g. `relay <relay@adithyakrishnan.com>` |
+| `RELAY_SECRET` | Yes | Shared secret checked via `x-relay-secret` or `Authorization: Bearer` |
 | `RESEND_REPLY_TO` | Optional | Default Reply-To address |
 
-## Triggering from External Apps
-
-Send a `POST` request to GitHub's `repository_dispatch` endpoint with a fine-grained PAT that has **Contents: Read and write** (or `repo` scope) on `fal3n-4ngel/relay`:
+### Test the HTTP Endpoint
 
 ```bash
-curl -X POST \
-  -H "Accept: application/vnd.github+json" \
-  -H "Authorization: Bearer YOUR_GITHUB_PAT" \
-  -H "X-GitHub-Api-Version: 2022-11-28" \
-  https://api.github.com/repos/fal3n-4ngel/relay/dispatches \
+curl -X POST https://your-relay.vercel.app/events \
+  -H "Content-Type: application/json" \
+  -H "x-relay-secret: YOUR_RELAY_SECRET" \
   -d '{
     "event_type": "alert",
-    "client_payload": {
-      "severity": "critical",
-      "source": "my-app",
-      "title": "Payment webhook failed",
-      "message": "Stripe webhook returned 500 on /api/webhooks",
-      "url": "https://example.com/logs"
+    "payload": {
+      "severity": "info",
+      "source": "curl",
+      "title": "Hello from Vercel",
+      "message": "Relay HTTP endpoint is live."
     }
   }'
 ```
 
-Any `event_type` is accepted. Built-in handlers:
-- `alert` / `error` / `uptime_down` — formatted alert email with severity badge and metadata table
-- `digest` / `daily_digest` — formatted summary + bulleted items list
-- Any other `event_type` (e.g. `user.signup`, `deploy`) — handled by the generic webhook formatter
+## 2. Google Sheets + Apps Script Bridge
 
-## Triggering from Internal Actions
+Use a Google Sheet as a queue for Gemini scheduled runs (or any automation):
 
-Any workflow in `.github/workflows/` can emit an event into the processor via `workflow_call`:
+1. Create a Google Sheet with Row 1 headers:
+   `timestamp | event_type | title | message | url | severity | source | status`
+2. Open **Extensions → Apps Script**, paste [`apps-script/relay-bridge.gs`](apps-script/relay-bridge.gs), and save.
+3. In **Project Settings → Script Properties**, add:
+   - `RELAY_URL` = `https://your-relay.vercel.app/events`
+   - `RELAY_SECRET` = your `RELAY_SECRET`
+4. Add a **Time-driven trigger** for `processPendingRows` (e.g. every 5 or 15 minutes), or run it manually from the **Relay → Send Pending Rows** menu.
 
-```yaml
-notify:
-  uses: ./.github/workflows/process-event.yml
-  with:
-    event_type: alert
-    payload: '{"title":"Backup complete","message":"Snapshot uploaded."}'
-  secrets: inherit
-```
+Any row with `status` blank or `PENDING` is sent to `relay` and marked `SENT`.
+
+## 3. GitHub Actions Crons
+
+- **Site Check** (`.github/workflows/site-check.yml`): runs every 6 hours (`0 */6 * * *`)
+- **Daily Digest** (`.github/workflows/daily-digest.yml`): runs daily at 08:00 IST (`30 2 * * *`)
+
+These use the `PRD` environment secrets in GitHub Actions (`RESEND_API_KEY`, `RESEND_FROM`, `RESEND_TO`).
 
 ## Local Testing
 
