@@ -1,4 +1,11 @@
-import { escapeHtml, renderLayout, renderMetaTable } from '../templates.mjs';
+import {
+  escapeHtml,
+  renderButton,
+  renderCard,
+  renderLayout,
+  renderMetaTable,
+  THEMES,
+} from '../templates.mjs';
 
 /**
  * Fallback handler for any custom external app event (e.g. `user_signup`, `payment_received`, `deploy`).
@@ -9,18 +16,25 @@ export function handleWebhook(eventType, payload = {}) {
   const title = payload.subject || payload.title || `Event: ${eventType}`;
   const message = payload.message || '';
 
-  const { subject: _s, title: _t, message: _m, to: _to, source: _src, ...rest } = payload;
+  const { subject: _s, title: _t, message: _m, to: _to, source: _src, url: _url, ...rest } = payload;
 
   const messageHtml = message
-    ? `<p style="margin:0 0 12px;white-space:pre-wrap;">${escapeHtml(message)}</p>`
+    ? `<p style="margin:0;white-space:pre-wrap;color:#1f2328;">${escapeHtml(message)}</p>`
     : '';
+  const buttonHtml = payload.url ? renderButton('View details', payload.url, THEMES.green) : '';
+
+  const cardHtml = renderCard({
+    pill: `${eventType} · ${source}`,
+    bodyHtml: `${messageHtml}${renderMetaTable(rest)}${buttonHtml}`,
+    theme: THEMES.green,
+  });
 
   const html = renderLayout({
     badge: `${eventType} · ${source}`,
-    jpLabel: '信号',
     title,
-    bodyHtml: `${messageHtml}${renderMetaTable(rest)}`,
+    cardsHtml: cardHtml,
     footer: `relay · ${eventType} · ${new Date().toISOString()}`,
+    theme: THEMES.green,
   });
 
   const text = `${title}\n\n${message ? `${message}\n\n` : ''}${Object.keys(rest).length ? JSON.stringify(rest, null, 2) : ''}`.trim();

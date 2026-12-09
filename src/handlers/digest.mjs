@@ -1,27 +1,10 @@
-import { escapeHtml, renderLayout } from '../templates.mjs';
-
-function renderItems(items) {
-  if (!Array.isArray(items) || items.length === 0) {
-    return '<p style="margin:0;color:#7a6c5d;">No items.</p>';
-  }
-
-  return items
-    .map((item, idx) => {
-      const itemTitle = escapeHtml(item.title || 'Update');
-      const linked = item.url
-        ? `<a href="${escapeHtml(item.url)}" style="color:#121212;text-decoration:none;font-weight:600;border-bottom:1px solid #d9cbb8;">${itemTitle}</a>`
-        : `<span style="font-weight:600;color:#121212;">${itemTitle}</span>`;
-      const badge = item.badge
-        ? `<span style="display:inline-block;margin-left:8px;padding:1px 8px;font-size:11px;font-weight:600;letter-spacing:0.04em;border-radius:999px;background:#fff0de;color:${item.ok === false ? '#9e3237' : '#5e4b3c'};">${escapeHtml(item.badge)}</span>`
-        : '';
-      const body = item.body
-        ? `<div style="color:#5c5349;font-size:13px;margin-top:4px;">${escapeHtml(item.body)}</div>`
-        : '';
-      const border = idx < items.length - 1 ? 'border-bottom:1px solid #f0ebe3;' : '';
-      return `<div style="padding:11px 0;${border}">${linked}${badge}${body}</div>`;
-    })
-    .join('');
-}
+import {
+  escapeHtml,
+  renderButton,
+  renderCard,
+  renderLayout,
+  THEMES,
+} from '../templates.mjs';
 
 function parseMaybeJson(value) {
   if (typeof value !== 'string') return value;
@@ -32,6 +15,28 @@ function parseMaybeJson(value) {
   } catch {
     return value;
   }
+}
+
+function renderItems(items, theme = THEMES.green) {
+  if (!Array.isArray(items) || items.length === 0) {
+    return '<p style="margin:0;color:#59636e;">No items.</p>';
+  }
+
+  return `<ul style="margin:0;padding-left:18px;">${items
+    .map((item) => {
+      const itemTitle = escapeHtml(item.title || 'Update');
+      const linked = item.url
+        ? `<a href="${escapeHtml(item.url)}" style="color:#1f2328;text-decoration:none;font-weight:600;border-bottom:1px solid #d0d7de;">${itemTitle}</a>`
+        : `<strong style="color:#1f2328;">${itemTitle}</strong>`;
+      const badge = item.badge
+        ? ` <span style="display:inline-block;margin-left:6px;padding:1px 7px;font-size:11px;font-weight:600;border-radius:4px;background:${item.ok === false ? THEMES.red.pillBg : theme.pillBg};color:${item.ok === false ? THEMES.red.pillText : theme.pillText};border:1px solid ${item.ok === false ? THEMES.red.pillBorder : theme.pillBorder};">${escapeHtml(item.badge)}</span>`
+        : '';
+      const body = item.body
+        ? `<div style="color:#59636e;font-size:13.5px;margin-top:3px;">${escapeHtml(item.body)}</div>`
+        : '';
+      return `<li style="margin-bottom:12px;">${linked}${badge}${body}</li>`;
+    })
+    .join('')}</ul>`;
 }
 
 /**
@@ -47,37 +52,45 @@ export function handleDigest(eventType, payload = {}) {
   const items = Array.isArray(rawItems) ? rawItems : [];
   const message = typeof payload.message === 'string' ? payload.message.trim() : '';
 
-  let bodyHtml = '';
+  let cardsHtml = '';
   if (sections && sections.length > 0) {
-    bodyHtml = sections
-      .map((section, idx) => {
-        const marginTop = idx === 0 ? '0' : '28px';
-        const jp = section.jpLabel
-          ? `<span style="margin-left:8px;font-family:-apple-system,sans-serif;font-size:11px;font-weight:500;letter-spacing:0.1em;color:#b1454a;">${escapeHtml(section.jpLabel)}</span>`
-          : '';
-        return `<div style="margin-top:${marginTop};">
-          <h2 style="margin:0 0 8px;font-family:Georgia,'Times New Roman',serif;font-size:17px;font-weight:500;color:#121212;">${escapeHtml(section.title)}${jp}</h2>
-          ${renderItems(section.items)}
-        </div>`;
+    cardsHtml = sections
+      .map((section) => {
+        const btn = section.url ? renderButton(section.cta || 'Open link', section.url, THEMES.green) : '';
+        return renderCard({
+          pill: section.title,
+          bodyHtml: `${renderItems(section.items, THEMES.green)}${btn}`,
+          theme: THEMES.green,
+        });
       })
       .join('');
   } else if (items.length > 0) {
-    bodyHtml = renderItems(items);
+    cardsHtml = renderCard({
+      pill: 'Highlights',
+      bodyHtml: renderItems(items, THEMES.green),
+      theme: THEMES.green,
+    });
   } else if (message) {
-    bodyHtml = `<p style="margin:0;white-space:pre-wrap;">${escapeHtml(message)}</p>`;
+    cardsHtml = renderCard({
+      pill: 'Summary',
+      bodyHtml: `<p style="margin:0;white-space:pre-wrap;color:#1f2328;">${escapeHtml(message)}</p>`,
+      theme: THEMES.green,
+    });
   } else {
-    bodyHtml = renderItems([]);
+    cardsHtml = renderCard({
+      pill: 'Digest',
+      bodyHtml: renderItems([], THEMES.green),
+      theme: THEMES.green,
+    });
   }
 
-  const highlightHtml = payload.summary ? escapeHtml(payload.summary) : '';
-
   const html = renderLayout({
-    badge: `DAILY DIGEST · ${date}`,
-    jpLabel: '日次',
+    badge: `DIGEST · ${date}`,
     title,
-    highlightHtml,
-    bodyHtml,
+    subtitle: payload.summary || '',
+    cardsHtml,
     footer: `relay · ${eventType} · ${new Date().toISOString()}`,
+    theme: THEMES.green,
   });
 
   const sectionsText = sections
