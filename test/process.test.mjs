@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Readable } from 'node:stream';
 import { processEvent, parsePayload } from '../src/process.mjs';
 import { routeEvent } from '../src/handlers/index.mjs';
 import { createApp } from '../src/app.mjs';
+import vercelHandler from '../api/index.mjs';
 
 test('parsePayload handles empty and valid JSON', () => {
   assert.deepEqual(parsePayload(''), {});
@@ -125,4 +127,29 @@ test('Hono app serves /health and enforces x-relay-secret on POST /events', asyn
   const okJson = await okRes.json();
   assert.equal(okJson.ok, true);
   assert.equal(okJson.id, 'dry-run');
+});
+
+test('Vercel Node handler adapts (req, res) to Hono app.fetch', async () => {
+  const req = Readable.from([]);
+  req.method = 'GET';
+  req.url = '/health';
+  req.headers = { host: 'relay.vercel.app', 'x-forwarded-proto': 'https' };
+
+  const headers = {};
+  let body = '';
+  const res = {
+    statusCode: 0,
+    setHeader(k, v) {
+      headers[k.toLowerCase()] = v;
+    },
+    end(chunk) {
+      body = chunk ? chunk.toString('utf8') : '';
+    },
+  };
+
+  await vercelHandler(req, res);
+  assert.equal(res.statusCode, 200);
+  const parsed = JSON.parse(body);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.service, 'relay');
 });
