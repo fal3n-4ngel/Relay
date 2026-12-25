@@ -322,7 +322,7 @@ test('job_digest handles fenced JSON, deduplicates utm URLs, and renders job pil
     ]) + '\n```',
   });
 
-  assert.match(email.html, /求人便り · JOB DIGEST · 2026-12-25/);
+  assert.match(email.html, /JOB DIGEST · 2026-12-25/);
   assert.match(email.html, /SDE II — Google/);
   assert.match(email.html, /95% match/);
   assert.match(email.html, /2d ago/);

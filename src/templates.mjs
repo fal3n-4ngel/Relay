@@ -30,72 +30,68 @@ export function sanitizeUrl(raw) {
 
 export const THEMES = {
   green: {
-    primary: '#4a6b53',     // calm matcha-pine
-    heroBg: '#edf2ec',      // soft celadon mist
-    heroBorder: '#d7e2d5',
-    pillBg: '#e7efe6',
-    pillBorder: '#a3bba8',
-    pillText: '#2f4a37',
+    primary: '#1f4d3a',     // calm Swiss alpine green
+    heroBg: '#eef3f0',      // soft sage mist
+    heroBorder: '#d5e0d8',
+    pillBg: '#eef3f0',
+    pillBorder: '#bfd0c4',
+    pillText: '#1f4d3a',
   },
   amber: {
-    primary: '#8a6d3b',     // muted ochre
-    heroBg: '#f6f1e3',
-    heroBorder: '#e6dcc2',
-    pillBg: '#f5efe0',
-    pillBorder: '#cbb98e',
-    pillText: '#664f27',
+    primary: '#7a5c24',     // muted Swiss ochre
+    heroBg: '#f7f3ea',
+    heroBorder: '#e5dcc7',
+    pillBg: '#f7f3ea',
+    pillBorder: '#d4c39e',
+    pillText: '#61481a',
   },
   red: {
-    primary: '#9e3f3f',     // muted sumi-crimson
-    heroBg: '#f6ebeb',
-    heroBorder: '#e6cccc',
-    pillBg: '#f5e7e7',
-    pillBorder: '#cfa3a3',
-    pillText: '#752b2b',
+    primary: '#8c2f2f',     // muted Swiss crimson
+    heroBg: '#f9efef',
+    heroBorder: '#e7cccc',
+    pillBg: '#f9efef',
+    pillBorder: '#d6a9a9',
+    pillText: '#702222',
   },
 };
 
 /**
- * Render an outlined tag pill (e.g. `✦ INDIA OPENINGS`).
+ * Render a minimal Swiss tag pill.
  */
-export function renderPill(label, theme = THEMES.green, jpLabel = '') {
-  const jp = jpLabel
-    ? `<span style="margin-left:8px;font-weight:400;opacity:0.75;">${escapeHtml(jpLabel)}</span>`
-    : '';
-  return `<div style="display:inline-block;padding:4px 11px;background:${theme.pillBg};border:1px solid ${theme.pillBorder};border-radius:4px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:${theme.pillText};">&#10022; ${escapeHtml(label)}${jp}</div>`;
+export function renderPill(label, theme = THEMES.green) {
+  return `<div style="display:inline-block;padding:4px 10px;background:${theme.pillBg};border:1px solid ${theme.pillBorder};border-radius:2px;font-size:10.5px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:${theme.pillText};">${escapeHtml(label)}</div>`;
 }
 
 /**
- * Render a full-width calm primary CTA button.
+ * Render a full-width minimal Swiss CTA button.
  * Returns an empty string if the URL is invalid or uses an unsafe protocol.
  */
 export function renderButton(label, url, theme = THEMES.green) {
   const safeUrl = sanitizeUrl(url);
   if (!safeUrl) return '';
-  return `<div style="margin-top:22px;"><a href="${escapeHtml(safeUrl)}" style="display:block;text-align:center;padding:13px 20px;background:${theme.primary};color:#fcfbf8;text-decoration:none;font-size:13.5px;font-weight:500;letter-spacing:0.04em;border-radius:4px;">${escapeHtml(label)}</a></div>`;
+  return `<div style="margin-top:20px;"><a href="${escapeHtml(safeUrl)}" style="display:block;text-align:center;padding:12px 18px;background:${theme.primary};color:#ffffff;text-decoration:none;font-size:13px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;border-radius:2px;">${escapeHtml(label)}</a></div>`;
 }
 
 /**
- * Render a bordered washi content card.
+ * Render a crisp Swiss grid content card.
  */
-export function renderCard({ pill, jpLabel = '', title, bodyHtml, theme = THEMES.green }) {
-  return `<div style="margin-top:18px;background:#fcfbf8;border:1px solid #e2dfd7;border-radius:4px;padding:28px 30px;">
-    ${pill ? `<div style="margin-bottom:16px;">${renderPill(pill, theme, jpLabel)}</div>` : ''}
-    ${title ? `<h2 style="margin:0 0 12px;font-family:Georgia,'Hiragino Mincho ProN',serif;font-size:19px;font-weight:500;line-height:1.4;color:#1f2421;">${escapeHtml(title)}</h2>` : ''}
-    <div style="font-size:14px;line-height:1.7;color:#4f5651;">
+export function renderCard({ pill, title, bodyHtml, theme = THEMES.green }) {
+  return `<div style="margin-top:16px;background:#ffffff;border:1px solid #dfe5df;border-radius:2px;padding:26px 28px;">
+    ${pill ? `<div style="margin-bottom:14px;">${renderPill(pill, theme)}</div>` : ''}
+    ${title ? `<h2 style="margin:0 0 12px;font-size:18px;font-weight:600;letter-spacing:-0.015em;line-height:1.35;color:#141c18;">${escapeHtml(title)}</h2>` : ''}
+    <div style="font-size:14px;line-height:1.65;color:#4a5750;">
       ${bodyHtml}
     </div>
   </div>`;
 }
 
 /**
- * Wrap email in a calm Japanese card layout:
- * - Soft celadon/washi hero header with muted badge & hairline accent
- * - Stacked rice-paper content cards on a warm stone canvas
+ * Wrap email in a calm minimal Swiss green layout:
+ * - Clean neo-grotesque typography, tabular spacing, and hairline borders
+ * - Crisp white cards on an alabaster-sage canvas
  */
 export function renderLayout({
   badge,
-  jpMark = '便り',
   title,
   subtitle = '',
   cardsHtml,
@@ -104,20 +100,20 @@ export function renderLayout({
 }) {
   return `<!doctype html>
 <html>
-  <body style="margin:0;padding:36px 16px;background:#f4f2ed;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;color:#1f2421;-webkit-font-smoothing:antialiased;">
+  <body style="margin:0;padding:36px 16px;background:#f4f6f4;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;color:#141c18;-webkit-font-smoothing:antialiased;">
     <div style="max-width:600px;margin:0 auto;">
-      <!-- Hero card -->
-      <div style="background:${theme.heroBg};border:1px solid ${theme.heroBorder};border-bottom:2px solid ${theme.primary};border-radius:4px;padding:34px 30px;text-align:center;">
-        ${badge ? `<div style="display:inline-block;padding:5px 13px;margin-bottom:16px;background:${theme.primary};color:#fcfbf8;border-radius:4px;font-size:11px;font-weight:500;letter-spacing:0.1em;text-transform:uppercase;">${escapeHtml(jpMark)} &middot; ${escapeHtml(badge)}</div>` : ''}
-        <h1 style="margin:0;font-family:Georgia,'Hiragino Mincho ProN','Yu Mincho',serif;font-size:23px;font-weight:500;line-height:1.38;color:#1f2421;">${escapeHtml(title)}</h1>
-        ${subtitle ? `<p style="margin:12px 0 0;font-size:14px;line-height:1.55;color:#555d57;">${escapeHtml(subtitle)}</p>` : ''}
+      <!-- Swiss Header -->
+      <div style="background:#ffffff;border:1px solid #dfe5df;border-top:3px solid ${theme.primary};border-radius:2px;padding:28px;">
+        ${badge ? `<div style="margin-bottom:12px;font-size:10.5px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:${theme.primary};">${escapeHtml(badge)}</div>` : ''}
+        <h1 style="margin:0;font-size:22px;font-weight:600;letter-spacing:-0.02em;line-height:1.3;color:#141c18;">${escapeHtml(title)}</h1>
+        ${subtitle ? `<p style="margin:10px 0 0;font-size:13.5px;line-height:1.55;color:#5b6961;">${escapeHtml(subtitle)}</p>` : ''}
       </div>
 
       <!-- Content cards -->
       ${cardsHtml}
 
       <!-- Footer -->
-      <div style="padding:22px 8px 4px;text-align:center;font-size:11.5px;letter-spacing:0.06em;color:#7d827c;">
+      <div style="padding:20px 4px 4px;text-align:left;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#7a8780;">
         ${escapeHtml(footer)}
       </div>
     </div>
@@ -137,17 +133,17 @@ export function renderMetaTable(meta) {
     .map(([key, val]) => {
       const formatted = typeof val === 'object' ? JSON.stringify(val) : String(val);
       return `<tr>
-        <td style="padding:9px 14px 9px 0;font-size:12px;font-weight:600;letter-spacing:0.04em;color:#6c736d;vertical-align:top;white-space:nowrap;border-bottom:1px solid #efece4;">${escapeHtml(key)}</td>
-        <td style="padding:9px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#1f2421;word-break:break-word;border-bottom:1px solid #efece4;">${escapeHtml(formatted)}</td>
+        <td style="padding:9px 14px 9px 0;font-size:11.5px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#68756e;vertical-align:top;white-space:nowrap;border-bottom:1px solid #e9ede9;">${escapeHtml(key)}</td>
+        <td style="padding:9px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#141c18;word-break:break-word;border-bottom:1px solid #e9ede9;">${escapeHtml(formatted)}</td>
       </tr>`;
     })
     .join('');
 
-  return `<table style="width:100%;border-collapse:collapse;margin-top:20px;border-top:1px solid #efece4;">${rows}</table>`;
+  return `<table style="width:100%;border-collapse:collapse;margin-top:18px;border-top:1px solid #e9ede9;">${rows}</table>`;
 }
 
 /**
- * Calming, minimal, aesthetic layout specifically for daily digests.
+ * Calming minimal Swiss green layout specifically for digests.
  */
 export function renderDigestLayout({
   eyebrow,
@@ -158,20 +154,20 @@ export function renderDigestLayout({
 }) {
   return `<!doctype html>
 <html>
-  <body style="margin:0;padding:44px 16px;background:#f6f5f1;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;color:#222723;-webkit-font-smoothing:antialiased;">
-    <div style="max-width:580px;margin:0 auto;">
-      <!-- Airy minimal hero -->
-      <div style="padding:12px 16px 32px;text-align:center;border-bottom:1px solid #e6e3da;">
-        ${eyebrow ? `<div style="margin-bottom:14px;font-size:11px;font-weight:500;letter-spacing:0.16em;text-transform:uppercase;color:#788279;">${escapeHtml(eyebrow)}</div>` : ''}
-        <h1 style="margin:0;font-family:Georgia,'Hiragino Mincho ProN','Yu Mincho',serif;font-size:26px;font-weight:400;line-height:1.35;letter-spacing:-0.01em;color:#222723;">${escapeHtml(title)}</h1>
-        ${subtitle ? `<p style="margin:12px 0 0;font-size:14px;line-height:1.6;color:#69706a;">${escapeHtml(subtitle)}</p>` : ''}
+  <body style="margin:0;padding:40px 16px;background:#f4f6f4;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;color:#141c18;-webkit-font-smoothing:antialiased;">
+    <div style="max-width:600px;margin:0 auto;">
+      <!-- Swiss Minimal Hero -->
+      <div style="background:#ffffff;border:1px solid #dfe5df;border-top:3px solid #1f4d3a;border-radius:2px;padding:30px 28px;">
+        ${eyebrow ? `<div style="margin-bottom:10px;font-size:10.5px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;color:#2e634c;">${escapeHtml(eyebrow)}</div>` : ''}
+        <h1 style="margin:0;font-size:24px;font-weight:600;letter-spacing:-0.025em;line-height:1.28;color:#141c18;">${escapeHtml(title)}</h1>
+        ${subtitle ? `<p style="margin:10px 0 0;font-size:13.5px;line-height:1.55;color:#5b6961;">${escapeHtml(subtitle)}</p>` : ''}
       </div>
 
-      <!-- Floating rice-paper cards -->
+      <!-- Swiss Grid Section Cards -->
       ${cardsHtml}
 
-      <!-- Quiet footer -->
-      <div style="padding:28px 8px 4px;text-align:center;font-size:11px;letter-spacing:0.08em;color:#8c918b;">
+      <!-- Quiet Footer -->
+      <div style="padding:22px 4px 4px;text-align:left;font-size:10.5px;letter-spacing:0.1em;text-transform:uppercase;color:#7a8780;">
         ${escapeHtml(footer)}
       </div>
     </div>
@@ -180,15 +176,12 @@ export function renderDigestLayout({
 }
 
 /**
- * Render an airy, minimal card for daily digest sections.
+ * Render a clean Swiss green card for digest sections.
  */
-export function renderDigestCard({ label, jpLabel = '', bodyHtml }) {
-  const jp = jpLabel
-    ? `<span style="margin-left:8px;font-weight:400;color:#9aa39b;">${escapeHtml(jpLabel)}</span>`
-    : '';
-  return `<div style="margin-top:20px;background:#fdfcf9;border:1px solid #eae7df;border-radius:8px;padding:28px 30px;">
-    ${label ? `<div style="margin-bottom:16px;font-size:11px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:#5c6b5f;"><span style="color:#8da391;margin-right:7px;">&#9679;</span>${escapeHtml(label)}${jp}</div>` : ''}
-    <div style="font-size:14px;line-height:1.75;color:#4a514c;">
+export function renderDigestCard({ label, bodyHtml }) {
+  return `<div style="margin-top:16px;background:#ffffff;border:1px solid #dfe5df;border-radius:2px;padding:24px 28px;">
+    ${label ? `<div style="margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid #e9ede9;font-size:11px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:#1f4d3a;"><span style="display:inline-block;width:6px;height:6px;background:#2e634c;margin-right:8px;vertical-align:middle;border-radius:1px;"></span>${escapeHtml(label)}</div>` : ''}
+    <div style="font-size:14px;line-height:1.65;color:#4a5750;">
       ${bodyHtml}
     </div>
   </div>`;
