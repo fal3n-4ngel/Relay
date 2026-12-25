@@ -25,7 +25,8 @@ export async function processEvent({
   payload = {},
   env = process.env,
 }) {
-  const email = routeEvent(eventType, payload);
+  const safePayload = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
+  const email = routeEvent(eventType, safePayload);
   if (!email) {
     console.log(`Event "${eventType}" handled with no email to send.`);
     return { skipped: true };
@@ -44,11 +45,14 @@ export async function processEvent({
     apiKey: env.RESEND_API_KEY,
     from,
     to,
+    cc: email.cc ?? safePayload.cc,
+    bcc: email.bcc ?? safePayload.bcc,
     subject: email.subject,
     html: email.html,
     text: email.text,
     replyTo: email.replyTo || env.RESEND_REPLY_TO,
     tags,
+    idempotencyKey: email.idempotencyKey ?? safePayload.idempotencyKey,
     dryRun,
   });
 

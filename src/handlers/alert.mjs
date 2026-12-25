@@ -10,10 +10,23 @@ import {
 const SEVERITY_THEMES = {
   CRITICAL: THEMES.red,
   ERROR: THEMES.red,
+  ERR: THEMES.red,
   WARNING: THEMES.amber,
   WARN: THEMES.amber,
   INFO: THEMES.green,
+  OK: THEMES.green,
+  SUCCESS: THEMES.green,
+  RESOLVED: THEMES.green,
 };
+
+function formatMetaText(meta) {
+  if (!meta || typeof meta !== 'object') return '';
+  const entries = Object.entries(meta).filter(([, v]) => v !== undefined);
+  if (entries.length === 0) return '';
+  return entries
+    .map(([k, v]) => `- ${k}: ${typeof v === 'object' ? JSON.stringify(v) : String(v)}`)
+    .join('\n');
+}
 
 /**
  * Handler for `alert` (or `error`, `uptime_down`) events.
@@ -42,7 +55,15 @@ export function handleAlert(eventType, payload = {}) {
     theme,
   });
 
-  const text = `[${severity}] ${title}\n\n${message}${payload.url ? `\n\nLink: ${payload.url}` : ''}`;
+  const metaText = formatMetaText(payload.meta);
+  const text = [
+    `[${severity}] ${title} (${source})`,
+    message,
+    metaText,
+    payload.url ? `Link: ${payload.url}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
 
   return {
     to: payload.to,

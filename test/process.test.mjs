@@ -4,6 +4,10 @@ import { Readable } from 'node:stream';
 import { processEvent, parsePayload } from '../src/process.mjs';
 import { routeEvent } from '../src/handlers/index.mjs';
 import { createApp } from '../src/app.mjs';
+import { sanitizeUrl } from '../src/templates.mjs';
+import { sendEmail } from '../src/resend.mjs';
+import { getConfiguredSites } from '../src/collectors/sites.mjs';
+import { formatSiteCheckPayload } from '../src/collectors/site-check.mjs';
 import vercelHandler from '../api/index.mjs';
 
 test('parsePayload handles empty and valid JSON', () => {
@@ -152,4 +156,175 @@ test('Vercel Node handler adapts (req, res) to Hono app.fetch', async () => {
   const parsed = JSON.parse(body);
   assert.equal(parsed.ok, true);
   assert.equal(parsed.service, 'relay');
+});
+
+test('sanitizeUrl blocks unsafe protocols and allows http/https/mailto', () => {
+  assert.equal(sanitizeUrl('https://example.com/path'), 'https://example.com/path');
+  assert.equal(sanitizeUrl('http://localhost:3000'), 'http://localhost:3000/');
+  assert.equal(sanitizeUrl('mailto:hi@example.com'), 'mailto:hi@example.com');
+  assert.equal(sanitizeUrl('javascript:alert(1)'), '');
+  assert.equal(sanitizeUrl('data:text/html,<script>alert(1)</script>'), '');
+  assert.equal(sanitizeUrl('not-a-url'), '');
+
+  const alertWithBadUrl = routeEvent('alert', {
+    title: 'Bad link',
+    message: 'Check link',
+    url: 'javascript:alert(1)',
+  });
+  assert.doesNotMatch(alertWithBadUrl.html, /javascript:/);
+
+  const digestWithBadUrl = routeEvent('daily_digest', {
+    items: [
+      'Plain string item',
+      { title: 'Safe', url: 'https://example.com' },
+      { title: 'Unsafe', url: 'javascript:void(0)' },
+    ],
+  });
+  assert.match(digestWithBadUrl.html, /Plain string item/);
+  assert.match(digestWithBadUrl.html, /https:\/\/example\.com/);
+  assert.doesNotMatch(digestWithBadUrl.html, /javascript:/);
+});
+
+test('handleAlert includes source and meta in plain-text output', () => {
+  const email = routeEvent('alert', {
+    title: 'High CPU',
+    message: 'Load average 8.5',
+    severity: 'warning',
+    source: 'vps-2',
+    meta: { region: 'ap-south-1', cpu: '95%' },
+  });
+  assert.match(email.text, /\[WARNING\] High CPU \(vps-2\)/);
+  assert.match(email.text, /- region: ap-south-1/);
+  assert.match(email.text, /- cpu: 95%/);
+});
+
+test('site-check collector surfaces SSL warnings and respects RELAY_SITES', () => {
+  assert.deepEqual(
+    getConfiguredSites({ RELAY_SITES: ' https://a.com , https://b.com ' }),
+    ['https://a.com', 'https://b.com']
+  );
+  assert.ok(getConfiguredSites({}).length >= 1);
+
+  const warningPayload = formatSiteCheckPayload([
+    { title: 'a.com', ok: true, sslWarning: true, badge: '200 · 50ms', body: 'Operational · SSL expires in 7d' },
+  ]);
+  assert.equal(warningPayload.severity, 'warning');
+  assert.match(warningPayload.title, /SSL expiring soon/);
+
+  const criticalPayload = formatSiteCheckPayload([
+    { title: 'a.com', ok: false, sslWarning: false, badge: 'DOWN', body: 'Timeout' },
+  ]);
+  assert.equal(criticalPayload.severity, 'critical');
+});
+
+test('sendEmail retries transient 5xx responses and sends Idempotency-Key', async () => {
+  let calls = 0;
+  let capturedHeaders;
+  const mockFetch = async (_url, init) => {
+    calls++;
+    capturedHeaders = init.headers;
+    if (calls === 1) {
+      return new Response(JSON.stringify({ message: 'try again' }), { status: 503 });
+    }
+    return new Response(JSON.stringify({ id: 'email_123' }), { status: 200 });
+  };
+
+  const res = await sendEmail({
+    apiKey: 're_test',
+    from: 'relay@example.com',
+    to: 'me@example.com',
+    subject: 'Test',
+    text: 'Hello',
+    idempotencyKey: 'evt-42',
+    maxRetries: 1,
+    fetchFn: mockFetch,
+  });
+
+  assert.equal(calls, 2);
+  assert.equal(res.id, 'email_123');
+  assert.equal(capturedHeaders['Idempotency-Key'], 'evt-42');
+});
+
+test('Hono app supports /preview, /events/batch, and config flags in /health', async () => {
+  const app = createApp(() => ({
+    RELAY_SECRET: 'super-secret',
+    DRY_RUN: 'true',
+    RESEND_API_KEY: 're_123',
+    RESEND_FROM: 'relay@example.com',
+    RESEND_TO: 'me@example.com',
+  }));
+
+  const health = await (await app.request('/health')).json();
+  assert.deepEqual(health.configured, { secret: true, resend: true, to: true });
+
+  const previewRes = await app.request('/preview', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: 'Bearer super-secret',
+    },
+    body: JSON.stringify({
+      event_type: 'alert',
+      payload: { title: 'Preview Test', message: 'No email sent' },
+    }),
+  });
+  assert.equal(previewRes.status, 200);
+  const previewJson = await previewRes.json();
+  assert.equal(previewJson.subject, '[INFO] Preview Test');
+  assert.match(previewJson.html, /No email sent/);
+
+  const batchRes = await app.request('/events/batch', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-relay-secret': 'super-secret',
+    },
+    body: JSON.stringify({
+      events: [
+        { event_type: 'alert', payload: { title: 'One', message: 'First' } },
+        { event_type: 'daily_digest', payload: { items: ['Two'] } },
+      ],
+    }),
+  });
+  assert.equal(batchRes.status, 200);
+  const batchJson = await batchRes.json();
+  assert.equal(batchJson.ok, true);
+  assert.equal(batchJson.results.length, 2);
+  assert.equal(batchJson.results[0].id, 'dry-run');
+});
+
+test('job_digest handles fenced JSON, deduplicates utm URLs, and renders job pills', () => {
+  const email = routeEvent('job_digest', {
+    date: '2026-12-25',
+    title: 'Weekly Job Digest — 25-12-2026',
+    summary: '10 new SDE 2 openings (6 India · 4 Abroad)',
+    sections: '```json\n' + JSON.stringify([
+      {
+        title: 'India Openings',
+        jpLabel: '国内',
+        items: [
+          {
+            title: 'SDE II — Google',
+            badge: 'Bengaluru · Hybrid',
+            level: 'SDE 2',
+            match: '95% match',
+            posted: '2d ago',
+            body: 'Java, Spring Boot, Kubernetes',
+            url: 'https://careers.google.com/jobs/123/?utm_source=gemini',
+          },
+          {
+            title: 'SDE II — Google (Duplicate)',
+            badge: 'Bengaluru · Hybrid',
+            url: 'https://careers.google.com/jobs/123',
+          },
+        ],
+      },
+    ]) + '\n```',
+  });
+
+  assert.match(email.html, /求人便り · JOB DIGEST · 2026-12-25/);
+  assert.match(email.html, /SDE II — Google/);
+  assert.match(email.html, /95% match/);
+  assert.match(email.html, /2d ago/);
+  assert.doesNotMatch(email.html, /Duplicate/);
 });

@@ -3,12 +3,17 @@ import {
   renderButton,
   renderDigestCard,
   renderDigestLayout,
+  sanitizeUrl,
   THEMES,
 } from '../templates.mjs';
 
 function parseMaybeJson(value) {
   if (typeof value !== 'string') return value;
-  const trimmed = value.trim();
+  let trimmed = value.trim();
+  const fenceMatch = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  if (fenceMatch) {
+    trimmed = fenceMatch[1].trim();
+  }
   if (!trimmed.startsWith('[') && !trimmed.startsWith('{')) return value;
   try {
     return JSON.parse(trimmed);
@@ -17,25 +22,73 @@ function parseMaybeJson(value) {
   }
 }
 
-function renderItems(items) {
-  if (!Array.isArray(items) || items.length === 0) {
+function canonicalUrlKey(raw) {
+  const safe = sanitizeUrl(raw);
+  if (!safe) return '';
+  try {
+    const u = new URL(safe);
+    for (const key of [...u.searchParams.keys()]) {
+      if (key.toLowerCase().startsWith('utm_') || key === 'ref' || key === 'fbclid' || key === 'gclid') {
+        u.searchParams.delete(key);
+      }
+    }
+    u.pathname = u.pathname.replace(/\/+$/, '') || '/';
+    return u.toString();
+  } catch {
+    return safe;
+  }
+}
+
+function dedupeItems(items) {
+  if (!Array.isArray(items)) return [];
+  const seenUrls = new Set();
+  const seenTitles = new Set();
+  const out = [];
+
+  for (const rawItem of items) {
+    const item = typeof rawItem === 'string' ? { title: rawItem } : rawItem || {};
+    const urlKey = canonicalUrlKey(item.url);
+    const titleKey = String(item.title || '').trim().toLowerCase();
+
+    if (urlKey && seenUrls.has(urlKey)) continue;
+    if (!urlKey && titleKey && seenTitles.has(titleKey)) continue;
+
+    if (urlKey) seenUrls.add(urlKey);
+    if (titleKey) seenTitles.add(titleKey);
+    out.push(item);
+  }
+
+  return out;
+}
+
+function renderItems(rawItems) {
+  const items = dedupeItems(rawItems);
+  if (items.length === 0) {
     return '<p style="margin:0;color:#788279;">Nothing to report today.</p>';
   }
 
   return items
     .map((item, idx) => {
       const itemTitle = escapeHtml(item.title || 'Update');
-      const linked = item.url
-        ? `<a href="${escapeHtml(item.url)}" style="color:#222723;text-decoration:none;font-weight:500;border-bottom:1px solid #cfd6d0;">${itemTitle}</a>`
+      const safeUrl = sanitizeUrl(item.url);
+      const linked = safeUrl
+        ? `<a href="${escapeHtml(safeUrl)}" style="color:#222723;text-decoration:none;font-weight:500;border-bottom:1px solid #cfd6d0;">${itemTitle}</a>`
         : `<span style="font-weight:500;color:#222723;">${itemTitle}</span>`;
       const badge = item.badge
         ? ` <span style="display:inline-block;margin-left:8px;padding:2px 8px;font-size:11px;font-weight:500;border-radius:999px;background:${item.ok === false ? '#f5ebeb' : '#f1f4f0'};color:${item.ok === false ? '#8c3f3f' : '#566659'};">${escapeHtml(item.badge)}</span>`
         : '';
+      const metaPills = [item.level, item.match, item.posted]
+        .filter(Boolean)
+        .map(
+          (val) =>
+            `<span style="display:inline-block;margin-left:6px;padding:2px 7px;font-size:10.5px;font-weight:500;border-radius:999px;background:#f4f2ed;color:#5c6b5f;">${escapeHtml(val)}</span>`
+        )
+        .join('');
       const body = item.body
         ? `<div style="color:#69706a;font-size:13.5px;line-height:1.65;margin-top:5px;">${escapeHtml(item.body)}</div>`
         : '';
       const border = idx < items.length - 1 ? 'border-bottom:1px solid #f1efe8;' : '';
-      return `<div style="padding:13px 0;${border}">${linked}${badge}${body}</div>`;
+      return `<div style="padding:13px 0;${border}">${linked}${badge}${metaPills}${body}</div>`;
     })
     .join('');
 }
@@ -53,6 +106,10 @@ export function handleDigest(eventType, payload = {}) {
   const items = Array.isArray(rawItems) ? rawItems : [];
   const message = typeof payload.message === 'string' ? payload.message.trim() : '';
 
+  const topCta = !sections && payload.url
+    ? renderButton(payload.cta || 'Open link', payload.url, THEMES.green)
+    : '';
+
   let cardsHtml = '';
   if (sections && sections.length > 0) {
     cardsHtml = sections
@@ -69,13 +126,13 @@ export function handleDigest(eventType, payload = {}) {
     cardsHtml = renderDigestCard({
       label: 'Highlights',
       jpLabel: '抜粋',
-      bodyHtml: renderItems(items),
+      bodyHtml: `${renderItems(items)}${topCta}`,
     });
   } else if (message) {
     cardsHtml = renderDigestCard({
       label: 'Summary',
       jpLabel: '概要',
-      bodyHtml: `<p style="margin:0;white-space:pre-wrap;color:#222723;">${escapeHtml(message)}</p>`,
+      bodyHtml: `<p style="margin:0;white-space:pre-wrap;color:#222723;">${escapeHtml(message)}</p>${topCta}`,
     });
   } else {
     cardsHtml = renderDigestCard({
@@ -85,8 +142,16 @@ export function handleDigest(eventType, payload = {}) {
     });
   }
 
+  const eyebrow =
+    payload.eyebrow ||
+    (eventType === 'job_digest'
+      ? `求人便り · JOB DIGEST · ${date}`
+      : eventType === 'weekly_digest' || payload.cadence === 'weekly'
+        ? `週刊 · WEEKLY DIGEST · ${date}`
+        : `朝刊 · DAILY DIGEST · ${date}`);
+
   const html = renderDigestLayout({
-    eyebrow: `朝刊 · DAILY DIGEST · ${date}`,
+    eyebrow,
     title,
     subtitle: payload.summary || '',
     cardsHtml,
@@ -99,13 +164,20 @@ export function handleDigest(eventType, payload = {}) {
           (s) =>
             `## ${s.title}\n` +
             (s.items || [])
-              .map((i) => `- ${i.title}${i.badge ? ` [${i.badge}]` : ''}${i.body ? `: ${i.body}` : ''}${i.url ? ` (${i.url})` : ''}`)
-              .join('\n')
+              .map((raw) => {
+                const i = typeof raw === 'string' ? { title: raw } : raw || {};
+                return `- ${i.title || 'Update'}${i.badge ? ` [${i.badge}]` : ''}${i.body ? `: ${i.body}` : ''}${i.url ? ` (${i.url})` : ''}`;
+              })
+              .join('\n') +
+            (s.url ? `\n${s.cta || 'Open link'}: ${s.url}` : '')
         )
         .join('\n\n')
     : items.length > 0
         ? items
-            .map((i) => `- ${i.title || 'Update'}${i.body ? `: ${i.body}` : ''}${i.url ? ` (${i.url})` : ''}`)
+            .map((raw) => {
+              const i = typeof raw === 'string' ? { title: raw } : raw || {};
+              return `- ${i.title || 'Update'}${i.body ? `: ${i.body}` : ''}${i.url ? ` (${i.url})` : ''}`;
+            })
             .join('\n')
         : message;
 

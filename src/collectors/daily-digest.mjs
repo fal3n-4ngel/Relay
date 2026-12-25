@@ -1,4 +1,5 @@
 import { pathToFileURL } from 'node:url';
+import { checkAllSites } from './sites.mjs';
 
 const WEATHER_URL =
   'https://api.open-meteo.com/v1/forecast?latitude=8.5241&longitude=76.9366&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKolkata&forecast_days=1';
@@ -85,16 +86,27 @@ async function fetchHackerNews(limit = 5) {
 export async function buildDailyDigest() {
   const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 
-  const [weather, hnItems] = await Promise.all([
+  const [sites, weather, hnItems] = await Promise.all([
+    checkAllSites(),
     fetchWeather(),
     fetchHackerNews(5),
   ]);
 
+  const downCount = sites.filter((s) => !s.ok).length;
+  const uptimeSummary = downCount === 0
+    ? `All ${sites.length} sites up`
+    : `${downCount}/${sites.length} sites down`;
+
   return {
     date,
     title: `Morning Briefing — ${date}`,
-    summary: weather.summaryLine,
+    summary: `${uptimeSummary} · ${weather.summaryLine}`,
     sections: [
+      {
+        title: 'Sites & Uptime',
+        jpLabel: '稼働状況',
+        items: sites,
+      },
       {
         title: 'Weather & Rain',
         jpLabel: '天気',

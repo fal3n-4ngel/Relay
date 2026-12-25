@@ -6,6 +6,20 @@ export const SITES = [
   'https://monolith.adithyakrishnan.com',
 ];
 
+const SSL_WARNING_DAYS = 14;
+
+/**
+ * Resolve monitored site URLs from RELAY_SITES env var or default list.
+ */
+export function getConfiguredSites(env = process.env) {
+  const raw = env?.RELAY_SITES;
+  if (typeof raw === 'string' && raw.trim()) {
+    const parsed = raw.split(',').map((s) => s.trim()).filter(Boolean);
+    if (parsed.length > 0) return parsed;
+  }
+  return SITES;
+}
+
 function getSslDaysRemaining(hostname, timeoutMs = 6000) {
   return new Promise((resolve) => {
     const socket = tls.connect(
@@ -26,35 +40,48 @@ function getSslDaysRemaining(hostname, timeoutMs = 6000) {
   });
 }
 
-export async function checkSite(url) {
+export async function checkSite(url, fetchFn = fetch) {
   const { hostname } = new URL(url);
   const start = Date.now();
   try {
     const [res, sslDays] = await Promise.all([
-      fetch(url, { signal: AbortSignal.timeout(10_000), redirect: 'follow' }),
+      fetchFn(url, { signal: AbortSignal.timeout(10_000), redirect: 'follow' }),
       getSslDaysRemaining(hostname),
     ]);
+    await res.body?.cancel?.().catch(() => {});
     const ms = Date.now() - start;
-    const ok = res.ok;
-    const sslText = sslDays !== null ? ` · SSL ${sslDays}d` : '';
+    const sslExpired = sslDays !== null && sslDays <= 0;
+    const sslWarning = sslDays !== null && sslDays > 0 && sslDays <= SSL_WARNING_DAYS;
+    const ok = res.ok && !sslExpired;
+    const sslText = sslDays !== null
+      ? sslExpired
+        ? ` · SSL EXPIRED (${sslDays}d)`
+        : sslWarning
+          ? ` · SSL expires in ${sslDays}d`
+          : ` · SSL ${sslDays}d`
+      : '';
     return {
       title: hostname,
       url,
       ok,
+      sslWarning,
+      sslDays,
       badge: `${res.status} · ${ms}ms`,
-      body: `${ok ? 'Operational' : 'Unhealthy'}${sslText}`,
+      body: `${ok ? 'Operational' : sslExpired ? 'SSL Expired' : 'Unhealthy'}${sslText}`,
     };
   } catch (err) {
     return {
       title: hostname,
       url,
       ok: false,
+      sslWarning: false,
+      sslDays: null,
       badge: 'DOWN',
       body: err?.name === 'TimeoutError' ? 'Request timed out (10s)' : err?.message || 'Connection failed',
     };
   }
 }
 
-export async function checkAllSites() {
-  return Promise.all(SITES.map(checkSite));
+export async function checkAllSites(sites = getConfiguredSites()) {
+  return Promise.all(sites.map((url) => checkSite(url)));
 }

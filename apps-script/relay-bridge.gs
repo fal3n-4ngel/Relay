@@ -13,7 +13,43 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Relay')
     .addItem('Send Pending Rows', 'processPendingRows')
+    .addItem('Retry Failed Rows', 'retryFailedRows')
+    .addItem('Test Connection', 'testRelayConnection')
     .addToUi();
+}
+
+function testRelayConnection() {
+  const props = PropertiesService.getScriptProperties();
+  const relayUrl = props.getProperty('RELAY_URL');
+  if (!relayUrl) {
+    SpreadsheetApp.getUi().alert('Missing RELAY_URL in Script Properties.');
+    return;
+  }
+
+  const healthUrl = relayUrl.replace(/\/events\/?$/, '/health');
+  const res = UrlFetchApp.fetch(healthUrl, { muteHttpExceptions: true });
+  SpreadsheetApp.getUi().alert('HTTP ' + res.getResponseCode() + '\n\n' + res.getContentText());
+}
+
+function retryFailedRows() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  const data = sheet.getDataRange().getValues();
+  if (data.length < 2) return;
+
+  const headers = data[0].map((h) => String(h).trim().toLowerCase());
+  const statusIdx = headers.indexOf('status');
+  if (statusIdx === -1) {
+    throw new Error('Sheet must have a "status" column.');
+  }
+
+  for (let r = 1; r < data.length; r++) {
+    const rawStatus = String(data[r][statusIdx] ?? '').trim().toUpperCase();
+    if (rawStatus.startsWith('ERROR')) {
+      sheet.getRange(r + 1, statusIdx + 1).setValue('PENDING');
+    }
+  }
+
+  processPendingRows();
 }
 
 function processPendingRows() {
@@ -63,8 +99,13 @@ function processPendingRows() {
       delete record.event_type;
 
       // Skip completely empty rows
-      if (!record.title && !record.message) {
+      if (!record.title && !record.message && !record.items && !record.sections) {
         continue;
+      }
+
+      const rowNum = r + 1;
+      if (!record.idempotencyKey) {
+        record.idempotencyKey = 'sheet-' + sheet.getSheetId() + '-r' + rowNum + '-' + String(record.timestamp || record.title || '').slice(0, 40);
       }
 
       try {
@@ -82,7 +123,6 @@ function processPendingRows() {
         });
 
         const code = res.getResponseCode();
-        const rowNum = r + 1;
 
         if (code >= 200 && code < 300) {
           sheet.getRange(rowNum, statusIdx + 1).setValue('SENT');
@@ -93,7 +133,7 @@ function processPendingRows() {
           sheet.getRange(rowNum, statusIdx + 1).setValue('ERROR ' + code + ': ' + res.getContentText().slice(0, 120));
         }
       } catch (err) {
-        sheet.getRange(r + 1, statusIdx + 1).setValue('ERROR: ' + String(err.message || err).slice(0, 120));
+        sheet.getRange(rowNum, statusIdx + 1).setValue('ERROR: ' + String(err.message || err).slice(0, 120));
       }
     }
   } finally {

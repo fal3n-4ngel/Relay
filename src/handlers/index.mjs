@@ -8,6 +8,8 @@ const HANDLERS = {
   uptime_down: handleAlert,
   digest: handleDigest,
   daily_digest: handleDigest,
+  weekly_digest: handleDigest,
+  job_digest: handleDigest,
 };
 
 /**

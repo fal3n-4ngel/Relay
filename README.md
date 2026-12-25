@@ -15,6 +15,14 @@ Import `fal3n-4ngel/relay` into Vercel (framework preset: **Other** / zero-confi
 | `RESEND_FROM` | Recommended | Verified sender, e.g. `relay <relay@adithyakrishnan.com>` |
 | `RELAY_SECRET` | Yes | Shared secret checked via `x-relay-secret` or `Authorization: Bearer` |
 | `RESEND_REPLY_TO` | Optional | Default Reply-To address |
+| `RELAY_SITES` | Optional | Comma-separated URLs for `site-check` and `daily-digest` |
+
+### HTTP Endpoints
+
+- `GET /health` — health check and non-sensitive config readiness flags
+- `POST /events` — process a single event and send email via Resend
+- `POST /events/batch` — process up to 25 events in one request (`{ "events": [...] }`)
+- `POST /preview` — render an event to `{ subject, html, text, tags }` without sending email
 
 ### Test the HTTP Endpoint
 

@@ -10,6 +10,24 @@ export function escapeHtml(value) {
     .replace(/'/g, '&#39;');
 }
 
+const SAFE_URL_PROTOCOLS = new Set(['http:', 'https:', 'mailto:']);
+
+/**
+ * Validate and sanitize a URL for use in email href attributes.
+ * Returns an empty string for unsafe protocols (e.g. javascript:, data:) or invalid URLs.
+ */
+export function sanitizeUrl(raw) {
+  if (!raw || typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  try {
+    const parsed = new URL(trimmed);
+    return SAFE_URL_PROTOCOLS.has(parsed.protocol) ? parsed.href : '';
+  } catch {
+    return '';
+  }
+}
+
 export const THEMES = {
   green: {
     primary: '#4a6b53',     // calm matcha-pine
@@ -49,9 +67,12 @@ export function renderPill(label, theme = THEMES.green, jpLabel = '') {
 
 /**
  * Render a full-width calm primary CTA button.
+ * Returns an empty string if the URL is invalid or uses an unsafe protocol.
  */
 export function renderButton(label, url, theme = THEMES.green) {
-  return `<div style="margin-top:22px;"><a href="${escapeHtml(url)}" style="display:block;text-align:center;padding:13px 20px;background:${theme.primary};color:#fcfbf8;text-decoration:none;font-size:13.5px;font-weight:500;letter-spacing:0.04em;border-radius:4px;">${escapeHtml(label)}</a></div>`;
+  const safeUrl = sanitizeUrl(url);
+  if (!safeUrl) return '';
+  return `<div style="margin-top:22px;"><a href="${escapeHtml(safeUrl)}" style="display:block;text-align:center;padding:13px 20px;background:${theme.primary};color:#fcfbf8;text-decoration:none;font-size:13.5px;font-weight:500;letter-spacing:0.04em;border-radius:4px;">${escapeHtml(label)}</a></div>`;
 }
 
 /**
