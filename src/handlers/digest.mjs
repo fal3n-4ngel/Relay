@@ -68,27 +68,39 @@ function renderItems(rawItems) {
   }
 
   return items
-    .map((item, idx) => {
+    .map((item) => {
       const itemTitle = escapeHtml(item.title || 'Update');
       const safeUrl = sanitizeUrl(item.url);
       const linked = safeUrl
-        ? `<a href="${escapeHtml(safeUrl)}" style="color:#141c18;text-decoration:none;font-weight:600;border-bottom:1px solid #b9cbbf;">${itemTitle}</a>`
+        ? `<a href="${escapeHtml(safeUrl)}" style="color:#141c18;text-decoration:none;font-weight:600;">${itemTitle}</a>`
         : `<span style="font-weight:600;color:#141c18;">${itemTitle}</span>`;
       const badge = item.badge
-        ? ` <span style="display:inline-block;margin-left:8px;padding:2px 8px;font-size:11px;font-weight:500;border-radius:2px;background:${item.ok === false ? '#f9efef' : '#eef3f0'};color:${item.ok === false ? '#8c2f2f' : '#1f4d3a'};">${escapeHtml(item.badge)}</span>`
+        ? `<span style="display:inline-block;padding:3px 10px;font-size:11px;font-weight:600;border-radius:999px;background:${item.ok === false ? '#f9ebeb' : '#e8f0e9'};color:${item.ok === false ? '#8a2e2e' : '#234a35'};white-space:nowrap;">${escapeHtml(item.badge)}</span>`
         : '';
       const metaPills = [item.level, item.match, item.posted]
         .filter(Boolean)
         .map(
           (val) =>
-            `<span style="display:inline-block;margin-left:6px;padding:2px 7px;font-size:10.5px;font-weight:500;border-radius:2px;background:#f4f6f4;color:#4a5750;border:1px solid #e2e8e2;">${escapeHtml(val)}</span>`
+            `<span style="display:inline-block;margin-right:6px;margin-top:6px;padding:2px 8px;font-size:11px;font-weight:500;border-radius:6px;background:#f3f5f2;color:#4b574f;border:1px solid #e4e8e2;">${escapeHtml(val)}</span>`
         )
         .join('');
       const body = item.body
-        ? `<div style="color:#5b6961;font-size:13.5px;line-height:1.6;margin-top:5px;">${escapeHtml(item.body)}</div>`
+        ? `<div style="color:#5b6961;font-size:13px;line-height:1.55;margin-top:6px;">${escapeHtml(item.body)}</div>`
         : '';
-      const border = idx < items.length - 1 ? 'border-bottom:1px solid #edf1ed;' : '';
-      return `<div style="padding:13px 0;${border}">${linked}${badge}${metaPills}${body}</div>`;
+      const applyLink = safeUrl
+        ? `<div style="margin-top:8px;"><a href="${escapeHtml(safeUrl)}" style="font-size:12px;font-weight:600;color:#234a35;text-decoration:none;">Open link &rarr;</a></div>`
+        : '';
+      return `<div style="background:#ffffff;border:1px solid #e6eae4;border-radius:12px;padding:15px 18px;margin-bottom:10px;box-shadow:0 1px 2px rgba(20,28,24,0.025);">
+        <table style="width:100%;border-collapse:collapse;">
+          <tr>
+            <td style="vertical-align:top;font-size:14.5px;line-height:1.4;">${linked}</td>
+            ${badge ? `<td style="vertical-align:top;text-align:right;padding-left:10px;">${badge}</td>` : ''}
+          </tr>
+        </table>
+        ${metaPills ? `<div>${metaPills}</div>` : ''}
+        ${body}
+        ${applyLink}
+      </div>`;
     })
     .join('');
 }
