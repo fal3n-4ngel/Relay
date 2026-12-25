@@ -235,14 +235,14 @@ test('sendEmail retries transient 5xx responses and sends Idempotency-Key', asyn
     to: 'me@example.com',
     subject: 'Test',
     text: 'Hello',
-    idempotencyKey: 'evt-42',
+    idempotencyKey: 'sheet-0-r2-Morning Digest — 2026-12-25',
     maxRetries: 1,
     fetchFn: mockFetch,
   });
 
   assert.equal(calls, 2);
   assert.equal(res.id, 'email_123');
-  assert.equal(capturedHeaders['Idempotency-Key'], 'evt-42');
+  assert.equal(capturedHeaders['Idempotency-Key'], 'sheet-0-r2-Morning Digest - 2026-12-25');
 });
 
 test('Hono app supports /preview, /events/batch, and config flags in /health', async () => {

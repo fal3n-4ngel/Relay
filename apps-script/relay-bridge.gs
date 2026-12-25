@@ -105,7 +105,8 @@ function processPendingRows() {
 
       const rowNum = r + 1;
       if (!record.idempotencyKey) {
-        record.idempotencyKey = 'sheet-' + sheet.getSheetId() + '-r' + rowNum + '-' + String(record.timestamp || record.title || '').slice(0, 40);
+        const keySuffix = String(record.timestamp || record.title || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
+        record.idempotencyKey = 'sheet-' + sheet.getSheetId() + '-r' + rowNum + '-' + keySuffix;
       }
 
       try {

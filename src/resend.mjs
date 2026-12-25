@@ -14,6 +14,10 @@ function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+function sanitizeHeaderValue(value) {
+  return String(value).replace(/[^\x20-\x7E]/g, '-').slice(0, 256);
+}
+
 /**
  * Send an email using the Resend REST API.
  * Retries transient 429/5xx failures once with a short backoff.
@@ -68,7 +72,7 @@ export async function sendEmail({
   const headers = {
     Authorization: `Bearer ${apiKey}`,
     'Content-Type': 'application/json',
-    ...(idempotencyKey ? { 'Idempotency-Key': String(idempotencyKey) } : {}),
+    ...(idempotencyKey ? { 'Idempotency-Key': sanitizeHeaderValue(idempotencyKey) } : {}),
   };
 
   let lastErr;
