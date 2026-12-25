@@ -57,7 +57,6 @@ Any row with `status` blank or `PENDING` is sent to `relay` and marked `SENT`.
 
 ## 3. GitHub Actions Crons
 
-- **Site Check** (`.github/workflows/site-check.yml`): runs every 6 hours (`0 */6 * * *`)
 - **Daily Digest** (`.github/workflows/daily-digest.yml`): runs daily at 08:00 IST (`30 2 * * *`)
 
 These use the `PRD` environment secrets in GitHub Actions (`RESEND_API_KEY`, `RESEND_FROM`, `RESEND_TO`).
