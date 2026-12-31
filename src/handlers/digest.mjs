@@ -69,36 +69,42 @@ function renderItems(rawItems) {
   }
 
   return items
-    .map((item) => {
+    .map((item, idx) => {
       const itemTitle = escapeHtml(item.title || 'Update');
       const safeUrl = sanitizeUrl(item.url);
       const linked = safeUrl
-        ? `<a href="${escapeHtml(safeUrl)}" style="color:#ffffff;text-decoration:none;font-weight:600;">${itemTitle}</a>`
-        : `<span style="font-weight:600;color:#ffffff;">${itemTitle}</span>`;
-      const badge = item.badge
-        ? `<span style="display:inline-block;padding:3px 10px;font-size:11px;font-weight:600;border-radius:999px;background:${item.ok === false ? '#2a1414' : '#18181b'};border:1px solid ${item.ok === false ? '#5c2323' : '#27272a'};color:${item.ok === false ? '#fca5a5' : '#e4e4e7'};white-space:nowrap;">${escapeHtml(item.badge)}</span>`
-        : '';
-      const metaPills = [item.level, item.match, item.posted]
-        .filter(Boolean)
-        .map(
-          (val) =>
-            `<span style="display:inline-block;margin-right:6px;margin-top:6px;padding:2px 8px;font-size:11px;font-weight:500;border-radius:6px;background:#18181b;color:#d4d4d8;border:1px solid #27272a;">${escapeHtml(val)}</span>`
-        )
-        .join('');
+        ? `<a href="${escapeHtml(safeUrl)}" style="color:#f4f4f5;text-decoration:none;font-weight:500;">${itemTitle}</a>`
+        : `<span style="font-weight:500;color:#f4f4f5;">${itemTitle}</span>`;
+
+      const eyebrowParts = [];
+      if (item.badge) {
+        eyebrowParts.push(
+          item.ok === false
+            ? `<span style="color:#fca5a5;font-weight:500;">${escapeHtml(item.badge)}</span>`
+            : `<span>${escapeHtml(item.badge)}</span>`
+        );
+      }
+      if (item.match) {
+        eyebrowParts.push(`<span style="color:#d4d4d8;font-weight:500;">${escapeHtml(item.match)}</span>`);
+      }
+      if (item.level) eyebrowParts.push(`<span>${escapeHtml(item.level)}</span>`);
+      if (item.posted) eyebrowParts.push(`<span>${escapeHtml(item.posted)}</span>`);
+
+      const eyebrowRow =
+        eyebrowParts.length > 0
+          ? `<div style="font-size:11.5px;color:#82828c;margin-bottom:5px;line-height:1.45;">${eyebrowParts.join(' &middot; ')}</div>`
+          : '';
+
       const body = item.body
-        ? `<div style="color:#d4d4d8;font-size:13px;line-height:1.55;margin-top:6px;">${escapeHtml(item.body)}</div>`
+        ? `<p style="margin:8px 0 0;color:#a1a1aa;font-size:13px;line-height:1.68;overflow-wrap:anywhere;">${escapeHtml(item.body)}</p>`
         : '';
       const applyLink = safeUrl
-        ? `<div style="margin-top:8px;"><a href="${escapeHtml(safeUrl)}" style="font-size:12px;font-weight:600;color:#ffffff;text-decoration:none;">Open link &rarr;</a></div>`
+        ? `<div style="margin-top:11px;"><a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:500;color:#e4e4e7;text-decoration:none;letter-spacing:0.01em;">View details &rarr;</a></div>`
         : '';
-      return `<div style="background:#111113;border:1px solid #27272a;border-radius:8px;padding:15px 18px;margin-bottom:10px;">
-        <table style="width:100%;border-collapse:collapse;">
-          <tr>
-            <td style="vertical-align:top;font-size:14.5px;line-height:1.4;">${linked}</td>
-            ${badge ? `<td style="vertical-align:top;text-align:right;padding-left:10px;">${badge}</td>` : ''}
-          </tr>
-        </table>
-        ${metaPills ? `<div>${metaPills}</div>` : ''}
+
+      return `<div style="padding:18px 0;${idx > 0 ? 'border-top:1px solid #19191c;' : ''}">
+        ${eyebrowRow}
+        <div style="font-size:15px;line-height:1.4;letter-spacing:-0.01em;overflow-wrap:anywhere;">${linked}</div>
         ${body}
         ${applyLink}
       </div>`;

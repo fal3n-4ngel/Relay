@@ -62,6 +62,18 @@ const PORTFOLIO_HEAD = `<head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
   <meta name="color-scheme" content="dark" />
+  <style>
+    * { box-sizing: border-box; }
+    body, table, td, div, p, a, h1, h2, h3, pre { max-width: 100% !important; overflow-wrap: break-word; word-wrap: break-word; }
+    @media only screen and (max-width: 620px) {
+      .relay-body { padding: 12px 8px !important; }
+      .relay-pad { padding: 16px 18px !important; }
+      .relay-content { padding: 20px 18px !important; }
+      .relay-footer { padding: 12px 18px !important; }
+      .relay-title { font-size: 19px !important; }
+      .relay-stack { display: block !important; width: 100% !important; text-align: left !important; padding-top: 6px !important; }
+    }
+  </style>
 </head>`;
 
 /**
@@ -87,10 +99,10 @@ export function renderButton(label, url, theme = THEMES.green) {
  * Render a monochrome portfolio card for alerts/webhooks.
  */
 export function renderCard({ pill, title, bodyHtml, theme = THEMES.green }) {
-  return `<div style="background:#111113;border:1px solid #27272a;border-radius:8px;padding:18px 20px;margin-top:16px;">
-    ${pill ? `<div style="margin-bottom:12px;">${renderPill(pill, theme)}</div>` : ''}
-    ${title ? `<h3 style="margin:0 0 10px;font-size:16px;font-weight:500;letter-spacing:-0.015em;line-height:1.35;color:#ffffff;">${escapeHtml(title)}</h3>` : ''}
-    <div style="font-size:14px;line-height:1.65;color:#d4d4d8;">
+  return `<div style="background:#111113;border:1px solid #27272a;border-radius:8px;padding:16px 18px;margin-top:14px;">
+    ${pill ? `<div style="margin-bottom:10px;">${renderPill(pill, theme)}</div>` : ''}
+    ${title ? `<h3 style="margin:0 0 8px;font-size:15.5px;font-weight:600;letter-spacing:-0.015em;line-height:1.35;color:#ffffff;">${escapeHtml(title)}</h3>` : ''}
+    <div style="font-size:13.5px;line-height:1.65;color:#d4d4d8;overflow-wrap:anywhere;">
       ${bodyHtml}
     </div>
   </div>`;
@@ -112,39 +124,30 @@ export function renderLayout({
   const safeBadge = stripControlChars(badge);
   const safeTitle = stripControlChars(title);
   const safeSubtitle = stripControlChars(subtitle);
+  const sig = normalizeSignature(signature);
   const resolvedFooter = footer || signature?.footer || DEFAULT_SIGNATURE.footer;
   const safeFooter = stripControlChars(resolvedFooter);
-  const sigName = normalizeSignature(signature).name;
 
   return `<!doctype html>
 <html lang="en">
 ${PORTFOLIO_HEAD}
-<body style="margin:0;padding:24px 16px;background:#000000;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#d4d4d8;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;margin:0 auto;background:#0a0a0a;border:1px solid #27272a;border-radius:10px;overflow:hidden;color:#d4d4d8;">
+<body class="relay-body" style="margin:0;padding:16px 10px;background:#09090b;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#a1a1aa;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;width:100%;table-layout:fixed;margin:0 auto;background:#111113;border:1px solid #1f1f23;border-radius:12px;overflow:hidden;color:#a1a1aa;">
     <tr>
-      <td style="padding:20px 32px;border-bottom:1px solid #18181b;">
-        <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
-          <tr>
-            <td style="font-size:15px;font-weight:500;letter-spacing:-0.02em;color:#ffffff;">${escapeHtml(sigName)}</td>
-            <td align="right">${
-              safeBadge
-                ? `<span style="display:inline-block;padding:3px 10px;background:${theme.pillBg};border:1px solid ${theme.pillBorder};border-radius:999px;font-size:10.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:${theme.pillText};">${escapeHtml(safeBadge)}</span>`
-                : ''
-            }</td>
-          </tr>
-        </table>
+      <td class="relay-pad" style="padding:18px 24px;border-bottom:1px solid #1a1a1e;">
+        ${renderHeaderBrand(sig, safeBadge)}
       </td>
     </tr>
     <tr>
-      <td style="padding:28px 32px 24px 32px;">
-        <h2 style="margin:0 0 8px 0;font-size:22px;line-height:1.25;font-weight:500;color:#ffffff;letter-spacing:-0.025em;">${escapeHtml(safeTitle)}</h2>
-        ${safeSubtitle ? `<p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:#a1a1aa;">${escapeHtml(safeSubtitle)}</p>` : ''}
+      <td class="relay-content" style="padding:24px 24px 22px;">
+        <h2 class="relay-title" style="margin:0 0 6px 0;font-size:20px;line-height:1.3;font-weight:500;color:#f4f4f5;letter-spacing:-0.02em;">${escapeHtml(safeTitle)}</h2>
+        ${safeSubtitle ? `<p style="margin:0 0 4px 0;font-size:13px;line-height:1.55;color:#82828c;">${escapeHtml(safeSubtitle)}</p>` : ''}
         ${cardsHtml}
-        ${includeSignature ? renderSignature(signature, { appearance: 'dark' }) : ''}
+        ${includeSignature ? renderSignature(signature) : ''}
       </td>
     </tr>
     <tr>
-      <td style="padding:12px 32px;background:#050505;border-top:1px solid #18181b;font-size:11.5px;color:#71717a;">
+      <td class="relay-footer" style="padding:12px 24px;background:#0d0d0f;border-top:1px solid #1a1a1e;font-size:11px;color:#62626a;">
         ${escapeHtml(safeFooter)}
       </td>
     </tr>
@@ -165,8 +168,8 @@ export function renderMetaTable(meta) {
     .map(([key, val]) => {
       const formatted = typeof val === 'object' ? JSON.stringify(val) : String(val);
       return `<tr>
-        <td style="padding:8px 14px 8px 0;font-size:11.5px;font-weight:500;letter-spacing:0.05em;text-transform:uppercase;color:#a1a1aa;vertical-align:top;white-space:nowrap;border-bottom:1px solid #27272a;">${escapeHtml(key)}</td>
-        <td style="padding:8px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#e4e4e7;word-break:break-word;border-bottom:1px solid #27272a;">${escapeHtml(formatted)}</td>
+        <td style="padding:8px 12px 8px 0;font-size:11.5px;font-weight:500;letter-spacing:0.04em;text-transform:uppercase;color:#a1a1aa;vertical-align:top;width:34%;border-bottom:1px solid #27272a;overflow-wrap:anywhere;">${escapeHtml(key)}</td>
+        <td style="padding:8px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#e4e4e7;overflow-wrap:anywhere;word-break:break-word;border-bottom:1px solid #27272a;">${escapeHtml(formatted)}</td>
       </tr>`;
     })
     .join('');
@@ -202,8 +205,8 @@ export function renderDigestLayout({
  * Render a section container with crisp portfolio spacing.
  */
 export function renderDigestCard({ label, bodyHtml }) {
-  return `<div style="margin-top:20px;">
-    ${label ? `<div style="margin-bottom:10px;padding:0 2px;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#a1a1aa;">${escapeHtml(label)}</div>` : ''}
+  return `<div style="margin-top:26px;">
+    ${label ? `<div style="margin-bottom:4px;padding-bottom:10px;border-bottom:1px solid #1e1e22;font-size:10px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;color:#71717a;">${escapeHtml(label)}</div>` : ''}
     <div>
       ${bodyHtml}
     </div>
@@ -214,6 +217,7 @@ export const DEFAULT_SIGNATURE = Object.freeze({
   name: 'relay',
   role: 'Automated Notifications',
   email: '',
+  iconUrl: '',
   websiteLabel: '',
   websiteUrl: '',
   githubUrl: '',
@@ -231,6 +235,7 @@ export function getSignatureFromEnv(env = process.env) {
     ...(source.RELAY_SIG_NAME ? { name: source.RELAY_SIG_NAME } : {}),
     ...(source.RELAY_SIG_ROLE !== undefined ? { role: source.RELAY_SIG_ROLE } : {}),
     ...(source.RELAY_SIG_EMAIL ? { email: source.RELAY_SIG_EMAIL } : {}),
+    ...(source.RELAY_SIG_ICON_URL ? { iconUrl: source.RELAY_SIG_ICON_URL } : {}),
     ...(source.RELAY_SIG_WEBSITE_LABEL ? { websiteLabel: source.RELAY_SIG_WEBSITE_LABEL } : {}),
     ...(source.RELAY_SIG_WEBSITE_URL ? { websiteUrl: source.RELAY_SIG_WEBSITE_URL } : {}),
     ...(source.RELAY_SIG_GITHUB_URL ? { githubUrl: source.RELAY_SIG_GITHUB_URL } : {}),
@@ -251,17 +256,34 @@ export function stripControlChars(value, { allowNewlines = false } = {}) {
   return cleaned.trim();
 }
 
+function sanitizeHttpImageUrl(raw) {
+  const safe = sanitizeUrl(raw);
+  return safe.startsWith('http://') || safe.startsWith('https://') ? safe : '';
+}
+
 function normalizeSignature(signature = {}) {
   const srcObj = signature && typeof signature === 'object' ? signature : {};
   return {
     name: stripControlChars(srcObj.name || DEFAULT_SIGNATURE.name),
     role: stripControlChars(srcObj.role ?? DEFAULT_SIGNATURE.role),
     email: stripControlChars(srcObj.email ?? DEFAULT_SIGNATURE.email),
+    iconUrl: sanitizeHttpImageUrl(srcObj.iconUrl ?? DEFAULT_SIGNATURE.iconUrl),
     websiteLabel: stripControlChars(srcObj.websiteLabel ?? DEFAULT_SIGNATURE.websiteLabel),
     websiteUrl: sanitizeUrl(srcObj.websiteUrl ?? DEFAULT_SIGNATURE.websiteUrl),
     githubUrl: sanitizeUrl(srcObj.githubUrl ?? DEFAULT_SIGNATURE.githubUrl),
     linkedinUrl: sanitizeUrl(srcObj.linkedinUrl ?? DEFAULT_SIGNATURE.linkedinUrl),
   };
+}
+
+function renderHeaderBrand(sig, badge) {
+  const iconHtml = sig.iconUrl
+    ? `<img src="${escapeHtml(sig.iconUrl)}" width="18" height="18" alt="" style="display:inline-block;vertical-align:middle;border-radius:4px;margin-right:8px;" />`
+    : '';
+  return `<div style="font-size:13.5px;font-weight:500;color:#f4f4f5;letter-spacing:-0.01em;line-height:1.3;">${iconHtml}<span style="vertical-align:middle;">${escapeHtml(sig.name)}</span></div>${
+    badge
+      ? `<div style="font-size:10.5px;color:#71717a;letter-spacing:0.1em;text-transform:uppercase;margin-top:4px;">${escapeHtml(badge)}</div>`
+      : ''
+  }`;
 }
 
 /**
@@ -355,24 +377,24 @@ export function renderCommonEmail({
   footer = '',
 } = {}) {
   const palette = {
-    bodyBg: '#000000',
-    cardBg: '#0a0a0a',
-    cardBorder: '#27272a',
-    divider: '#18181b',
-    headerText: '#ffffff',
+    bodyBg: '#09090b',
+    cardBg: '#111113',
+    cardBorder: '#1f1f23',
+    divider: '#1a1a1e',
+    headerText: '#f4f4f5',
     badgeBg: '#18181b',
     badgeBorder: '#27272a',
-    badgeText: '#a1a1aa',
-    titleText: '#ffffff',
-    bodyText: '#d4d4d8',
-    mutedText: '#a1a1aa',
-    codeBg: '#111113',
-    codeBorder: '#27272a',
-    codeText: '#e4e4e7',
-    ctaBg: '#ffffff',
-    ctaText: '#000000',
-    footerBg: '#050505',
-    footerText: '#71717a',
+    badgeText: '#71717a',
+    titleText: '#f4f4f5',
+    bodyText: '#a1a1aa',
+    mutedText: '#82828c',
+    codeBg: '#0d0d0f',
+    codeBorder: '#1f1f23',
+    codeText: '#d4d4d8',
+    ctaBg: '#f4f4f5',
+    ctaText: '#09090b',
+    footerBg: '#0d0d0f',
+    footerText: '#62626a',
     colorScheme: 'dark',
   };
 
@@ -443,32 +465,19 @@ export function renderCommonEmail({
 
   const html = `<!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-  <meta name="color-scheme" content="${palette.colorScheme}" />
-</head>
-<body style="margin:0;padding:24px 16px;background:${palette.bodyBg};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${palette.bodyText};-webkit-font-smoothing:antialiased;">
+${PORTFOLIO_HEAD}
+<body class="relay-body" style="margin:0;padding:24px 12px;background:${palette.bodyBg};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${palette.bodyText};-webkit-font-smoothing:antialiased;">
   ${preheaderHtml}
-  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;margin:0 auto;background:${palette.cardBg};border:1px solid ${palette.cardBorder};border-radius:10px;overflow:hidden;color:${palette.bodyText};">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;width:100%;table-layout:fixed;margin:0 auto;background:${palette.cardBg};border:1px solid ${palette.cardBorder};border-radius:10px;overflow:hidden;color:${palette.bodyText};">
     <tr>
-      <td style="padding:20px 32px;border-bottom:1px solid ${palette.divider};">
-        <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
-          <tr>
-            <td style="font-size:15px;font-weight:500;letter-spacing:-0.02em;color:${palette.headerText};">${escapeHtml(normalizeSignature(signature).name)}</td>
-            <td align="right">${
-              safeBadge
-                ? `<span style="display:inline-block;padding:3px 10px;background:${palette.badgeBg};border:1px solid ${palette.badgeBorder};border-radius:999px;font-size:10.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:${palette.badgeText};">${escapeHtml(safeBadge)}</span>`
-                : ''
-            }</td>
-          </tr>
-        </table>
+      <td class="relay-pad" style="padding:18px 24px;border-bottom:1px solid ${palette.divider};">
+        ${renderHeaderBrand(normalizeSignature(signature), safeBadge)}
       </td>
     </tr>
     <tr>
-      <td style="padding:28px 32px 24px 32px;">
-        <h2 style="margin:0 0 16px 0;font-size:22px;line-height:1.25;font-weight:500;color:${palette.titleText};letter-spacing:-0.025em;">${escapeHtml(safeTitle)}</h2>
-        <div style="font-size:14.5px;line-height:1.7;color:${palette.bodyText};">
+      <td class="relay-content" style="padding:24px 24px 22px;">
+        <h2 class="relay-title" style="margin:0 0 14px 0;font-size:20px;line-height:1.3;font-weight:500;color:${palette.titleText};letter-spacing:-0.02em;">${escapeHtml(safeTitle)}</h2>
+        <div style="font-size:14px;line-height:1.7;color:${palette.bodyText};overflow-wrap:anywhere;">
           ${greetingHtml}
           ${paragraphsHtml}
           ${bulletsHtml}
@@ -482,7 +491,7 @@ export function renderCommonEmail({
     ${
       safeFooter
         ? `<tr>
-      <td style="padding:12px 32px;background:${palette.footerBg};border-top:1px solid ${palette.divider};font-size:11.5px;color:${palette.footerText};">
+      <td class="relay-footer" style="padding:12px 28px;background:${palette.footerBg};border-top:1px solid ${palette.divider};font-size:11.5px;color:${palette.footerText};">
         ${escapeHtml(safeFooter)}
       </td>
     </tr>`

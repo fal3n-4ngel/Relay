@@ -70,6 +70,7 @@ Set these environment variables in Vercel (framework preset: **Other** / zero-co
 | `RELAY_SIG_NAME` | Optional | Signature display name (defaults to `relay`) |
 | `RELAY_SIG_ROLE` | Optional | Signature subtitle/role |
 | `RELAY_SIG_EMAIL` | Optional | Signature contact email |
+| `RELAY_SIG_ICON_URL` | Optional | Optional header favicon/icon URL (`https://...`) |
 | `RELAY_SIG_WEBSITE_URL` | Optional | Signature website URL (`RELAY_SIG_WEBSITE_LABEL` for label) |
 | `RELAY_SIG_GITHUB_URL` | Optional | Signature GitHub URL |
 | `RELAY_SIG_LINKEDIN_URL` | Optional | Signature LinkedIn URL |

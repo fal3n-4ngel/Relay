@@ -126,6 +126,7 @@ test('renderCommonEmail always renders dark theme, supports meta rows, bidi/cont
     RELAY_SIG_NAME: 'Ada Lovelace',
     RELAY_SIG_ROLE: 'Mathematician',
     RELAY_SIG_EMAIL: 'ada@example.com',
+    RELAY_SIG_ICON_URL: 'https://example.com/favicon.ico',
   });
   const { html, text } = renderCommonEmail({
     badge: 'release\u202E',
@@ -139,7 +140,8 @@ test('renderCommonEmail always renders dark theme, supports meta rows, bidi/cont
     includeSignature: true,
   });
 
-  assert.match(html, /#0a0a0a/);
+  assert.match(html, /#111113/);
+  assert.match(html, /https:\/\/example\.com\/favicon\.ico/);
   assert.doesNotMatch(html, /#f5f4f0/);
   assert.match(html, /Hi team,/);
   assert.match(html, /Line one<br \/>Line two/);
@@ -177,7 +179,7 @@ test('POST /api/preview renders alert, daily_digest, and webhook with unified th
     const data = await res.json();
     assert.match(data.html, /Sender Name/);
     assert.match(data.html, /sender@example\.com/);
-    assert.match(data.html, /#0a0a0a/);
+    assert.match(data.html, /#111113/);
   }
 });
 
