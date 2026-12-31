@@ -16,7 +16,7 @@
   <a href="#core-capabilities"><strong>Capabilities</strong></a> ·
   <a href="#quick-start"><strong>Quick Start</strong></a> ·
   <a href="#http-endpoints"><strong>HTTP API</strong></a> ·
-  <a href="#google-sheets--apps-script-bridge"><strong>Apps Script</strong></a>
+  <a href="#gemini-scheduled-jobs--google-sheets"><strong>Gemini + Sheets</strong></a>
 </p>
 
 ---
@@ -114,15 +114,68 @@ curl -X POST https://your-relay.vercel.app/events \
 
 ---
 
-## Google Sheets + Apps Script Bridge
+## Gemini Scheduled Jobs + Google Sheets
 
-1. Create a Google Sheet with Row 1 headers:
-   `timestamp | event_type | title | message | url | severity | source | status`
-2. Open **Extensions → Apps Script** and paste [`apps-script/relay-bridge.gs`](apps-script/relay-bridge.gs).
-3. In **Project Settings → Script Properties**, add:
+Pair **Gemini Scheduled Actions** (morning briefings, weekly job sweeps, or custom monitors) with **Relay** using a Google Sheet as a zero-infra queue:
+
+```text
+Gemini Scheduled Run ──▶ Google Sheet (status: PENDING) ──▶ Apps Script Trigger ──▶ Relay (/events) ──▶ Resend Email
+```
+
+### 1. Create the Queue Sheet
+
+Create a Google Sheet with Row 1 headers (any column order, case-insensitive):
+
+- **Core columns:** `timestamp | event_type | title | message | url | severity | source | status`
+- **Digest columns (optional):** `summary | sections | items | cta`
+
+### 2. Install the Apps Script Bridge
+
+1. Open **Extensions → Apps Script** in your Google Sheet and paste [`apps-script/relay-bridge.gs`](apps-script/relay-bridge.gs).
+2. In **Project Settings → Script Properties**, add:
    - `RELAY_URL` = `https://your-relay.vercel.app/events`
    - `RELAY_SECRET` = your `RELAY_SECRET`
-4. Add a time-driven trigger for `processPendingRows` or run it manually from **Relay → Send Pending Rows**.
+3. Reload the sheet and run **Relay → Test Connection** to verify `/health` returns `200`.
+4. Open **Triggers** (clock icon) and add a **Time-driven** trigger for `processPendingRows` (e.g., every 5 or 15 minutes).
+   - Rows with `status` blank or `PENDING` are sent to `Relay` and marked `SENT` (or `SKIPPED` / `ERROR ...`).
+   - Use **Relay → Retry Failed Rows** to re-queue `ERROR` rows.
+   - Consecutive rows are paced automatically (`600ms`) with content-aware `idempotencyKey` values to prevent Resend rate-limit drops.
+
+### 3. Connect Your Gemini Scheduled Job
+
+Point your Gemini Scheduled Action at the Google Sheet and instruct it to:
+
+1. Check whether today's title (e.g. `Morning Digest — YYYY-MM-DD`) already exists to avoid duplicate sends.
+2. Append **one row** with `event_type` set to `daily_digest` or `job_digest`, `status` set to `PENDING`, `timestamp` left blank (filled automatically when sent), and `sections` populated with raw JSON (no Markdown code fences):
+
+```json
+[
+  {
+    "title": "World & India News",
+    "items": [
+      {
+        "title": "Headline",
+        "badge": "India · Policy",
+        "body": "Concise factual summary and why it matters.",
+        "url": "https://example.com/article"
+      }
+    ]
+  },
+  {
+    "title": "New in Tech",
+    "items": [
+      {
+        "title": "Release or engineering update",
+        "badge": "Backend · Spring",
+        "body": "What changed and practical engineering impact.",
+        "url": "https://example.com/release"
+      }
+    ]
+  }
+]
+```
+
+> **Tip:** For `job_digest` items, you can also include `level` (e.g. `SDE 2`), `match` (e.g. `91% match`), and `posted` — Relay renders them cleanly and deduplicates URLs automatically.
 
 ---
 
