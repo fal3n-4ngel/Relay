@@ -73,8 +73,8 @@ function renderItems(rawItems) {
       const itemTitle = escapeHtml(item.title || 'Update');
       const safeUrl = sanitizeUrl(item.url);
       const linked = safeUrl
-        ? `<a href="${escapeHtml(safeUrl)}" style="color:#f4f4f5;text-decoration:none;font-weight:500;">${itemTitle}</a>`
-        : `<span style="font-weight:500;color:#f4f4f5;">${itemTitle}</span>`;
+        ? `<a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="color:#f4f4f5;text-decoration:none;font-weight:600;">${itemTitle} <span style="color:#71717a;font-weight:400;">&#8599;</span></a>`
+        : `<span style="font-weight:600;color:#f4f4f5;">${itemTitle}</span>`;
 
       const eyebrowParts = [];
       if (item.badge) {
@@ -92,21 +92,17 @@ function renderItems(rawItems) {
 
       const eyebrowRow =
         eyebrowParts.length > 0
-          ? `<div style="font-size:11.5px;color:#82828c;margin-bottom:5px;line-height:1.45;">${eyebrowParts.join(' &middot; ')}</div>`
+          ? `<div style="font-size:11.5px;color:#82828c;margin-bottom:4px;line-height:1.45;">${eyebrowParts.join(' &middot; ')}</div>`
           : '';
 
       const body = item.body
-        ? `<p style="margin:8px 0 0;color:#a1a1aa;font-size:13px;line-height:1.68;overflow-wrap:anywhere;">${escapeHtml(item.body)}</p>`
-        : '';
-      const applyLink = safeUrl
-        ? `<div style="margin-top:11px;"><a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:12px;font-weight:500;color:#e4e4e7;text-decoration:none;letter-spacing:0.01em;">View details &rarr;</a></div>`
+        ? `<p style="margin:6px 0 0;color:#b4b4bc;font-size:14px;line-height:1.62;overflow-wrap:anywhere;">${escapeHtml(item.body)}</p>`
         : '';
 
-      return `<div style="padding:18px 0;${idx > 0 ? 'border-top:1px solid #19191c;' : ''}">
+      return `<div style="padding:14px 0;${idx > 0 ? 'border-top:1px solid #1a1a1e;' : ''}">
         ${eyebrowRow}
-        <div style="font-size:15px;line-height:1.4;letter-spacing:-0.01em;overflow-wrap:anywhere;">${linked}</div>
+        <div style="font-size:15.5px;line-height:1.38;letter-spacing:-0.01em;overflow-wrap:anywhere;">${linked}</div>
         ${body}
-        ${applyLink}
       </div>`;
     })
     .join('');
