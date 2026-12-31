@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/relay-icon.jpg" width="88" alt="Relay" />
+</p>
+
 <h1 align="center">Relay — Minimalist Event &amp; Email Relay</h1>
 
 <p align="center">
