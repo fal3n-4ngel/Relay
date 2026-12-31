@@ -64,13 +64,11 @@ const PORTFOLIO_HEAD = `<head>
   <meta name="color-scheme" content="dark" />
   <style>
     * { box-sizing: border-box; }
-    body, table, td, div, p, a, h1, h2, h3, pre { max-width: 100% !important; overflow-wrap: break-word; word-wrap: break-word; }
+    img, pre { max-width: 100% !important; }
+    body, table, td, div, p, a, h1, h2, h3, pre { overflow-wrap: break-word; word-wrap: break-word; }
     @media only screen and (max-width: 620px) {
-      .relay-body { padding: 0 !important; }
-      .relay-shell { border: none !important; border-radius: 0 !important; }
-      .relay-pad { padding: 16px 16px !important; }
-      .relay-content { padding: 18px 16px 22px !important; }
-      .relay-footer { padding: 12px 16px !important; }
+      .relay-content { padding: 20px 16px 22px !important; }
+      .relay-footer { padding: 10px 16px 18px !important; }
       .relay-title { font-size: 19px !important; }
     }
   </style>
@@ -131,23 +129,19 @@ export function renderLayout({
   return `<!doctype html>
 <html lang="en">
 ${PORTFOLIO_HEAD}
-<body class="relay-body" style="margin:0;padding:16px 0;background:#09090b;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#b4b4bc;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" class="relay-shell" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;width:100%;table-layout:fixed;margin:0 auto;background:#111113;border:1px solid #1e1e22;border-radius:10px;overflow:hidden;color:#b4b4bc;">
+<body class="relay-body" style="margin:0;padding:0;background:#111113;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#9ca3af;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" class="relay-shell" cellpadding="0" cellspacing="0" width="100%" style="max-width:580px;width:100%;table-layout:fixed;margin:0 auto;background:#111113;border:none;color:#9ca3af;">
     <tr>
-      <td class="relay-pad" style="padding:16px 22px;border-bottom:1px solid #1a1a1e;">
-        ${renderHeaderBrand(sig, safeBadge)}
-      </td>
-    </tr>
-    <tr>
-      <td class="relay-content" style="padding:22px 22px 20px;">
-        <h2 class="relay-title" style="margin:0 0 6px 0;font-size:20px;line-height:1.3;font-weight:600;color:#f4f4f5;letter-spacing:-0.02em;">${escapeHtml(safeTitle)}</h2>
-        ${safeSubtitle ? `<p style="margin:0 0 6px 0;font-size:13px;line-height:1.55;color:#82828c;">${escapeHtml(safeSubtitle)}</p>` : ''}
+      <td class="relay-content" style="padding:26px 20px 24px;">
+        ${safeBadge ? `<div style="font-size:11px;color:#71717a;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:8px;">${escapeHtml(safeBadge)}</div>` : ''}
+        <h2 class="relay-title" style="margin:0 0 6px 0;font-size:20px;line-height:1.35;font-weight:500;color:#f4f4f5;letter-spacing:-0.015em;">${escapeHtml(safeTitle)}</h2>
+        ${safeSubtitle ? `<p style="margin:0 0 8px 0;font-size:13.5px;line-height:1.6;color:#71717a;">${escapeHtml(safeSubtitle)}</p>` : ''}
         ${cardsHtml}
         ${includeSignature ? renderSignature(signature) : ''}
       </td>
     </tr>
     <tr>
-      <td class="relay-footer" style="padding:12px 22px;background:#0d0d0f;border-top:1px solid #1a1a1e;font-size:11px;color:#62626a;">
+      <td class="relay-footer" style="padding:12px 20px 20px;font-size:11px;color:#52525b;">
         ${escapeHtml(safeFooter)}
       </td>
     </tr>
@@ -205,8 +199,8 @@ export function renderDigestLayout({
  * Render a section container with crisp portfolio spacing.
  */
 export function renderDigestCard({ label, bodyHtml }) {
-  return `<div style="margin-top:26px;">
-    ${label ? `<div style="margin-bottom:4px;padding-bottom:10px;border-bottom:1px solid #1e1e22;font-size:10px;font-weight:600;letter-spacing:0.16em;text-transform:uppercase;color:#71717a;">${escapeHtml(label)}</div>` : ''}
+  return `<div style="margin-top:28px;">
+    ${label ? `<div style="margin-bottom:12px;font-size:11.5px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;color:#71717a;">${escapeHtml(label)}</div>` : ''}
     <div>
       ${bodyHtml}
     </div>
@@ -325,15 +319,15 @@ export function renderSignature(signature = {}) {
               </div>`
       : '';
 
-  return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:24px;border-top:1px solid ${borderTop};">
+  return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:28px;border-top:1px solid ${borderTop};">
     <tr>
-      <td style="padding-top:16px;">
+      <td style="padding-top:18px;">
         <table role="presentation" cellpadding="0" cellspacing="0">
           <tr>
             <td style="width:2px;background:${accentBar};border-radius:2px;"></td>
             <td style="padding-left:12px;">
-              <div style="font-size:13.5px;font-weight:600;color:${nameColor};letter-spacing:-0.01em;line-height:1.3;">${escapeHtml(sig.name)}</div>
-              ${sig.role ? `<div style="font-size:11.5px;color:${roleColor};font-weight:400;margin-top:2px;line-height:1.35;">${escapeHtml(sig.role)}</div>` : ''}
+              <div style="font-size:13.5px;font-weight:500;color:${nameColor};letter-spacing:-0.01em;line-height:1.3;">${sig.iconUrl ? `<img src="${escapeHtml(sig.iconUrl)}" width="16" height="16" alt="" style="display:inline-block;vertical-align:middle;border-radius:3px;margin-right:7px;" />` : ''}<span style="vertical-align:middle;">${escapeHtml(sig.name)}</span></div>
+              ${sig.role ? `<div style="font-size:11.5px;color:${roleColor};font-weight:400;margin-top:3px;line-height:1.35;">${escapeHtml(sig.role)}</div>` : ''}
               ${contactLine}
             </td>
           </tr>
@@ -466,18 +460,14 @@ export function renderCommonEmail({
   const html = `<!doctype html>
 <html lang="en">
 ${PORTFOLIO_HEAD}
-<body class="relay-body" style="margin:0;padding:16px 0;background:${palette.bodyBg};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${palette.bodyText};-webkit-font-smoothing:antialiased;">
+<body class="relay-body" style="margin:0;padding:0;background:${palette.cardBg};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${palette.bodyText};-webkit-font-smoothing:antialiased;">
   ${preheaderHtml}
-  <table role="presentation" class="relay-shell" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;width:100%;table-layout:fixed;margin:0 auto;background:${palette.cardBg};border:1px solid ${palette.cardBorder};border-radius:10px;overflow:hidden;color:${palette.bodyText};">
+  <table role="presentation" class="relay-shell" cellpadding="0" cellspacing="0" width="100%" style="max-width:580px;width:100%;table-layout:fixed;margin:0 auto;background:${palette.cardBg};border:none;color:${palette.bodyText};">
     <tr>
-      <td class="relay-pad" style="padding:16px 22px;border-bottom:1px solid ${palette.divider};">
-        ${renderHeaderBrand(normalizeSignature(signature), safeBadge)}
-      </td>
-    </tr>
-    <tr>
-      <td class="relay-content" style="padding:22px 22px 20px;">
-        <h2 class="relay-title" style="margin:0 0 14px 0;font-size:20px;line-height:1.3;font-weight:600;color:${palette.titleText};letter-spacing:-0.02em;">${escapeHtml(safeTitle)}</h2>
-        <div style="font-size:14px;line-height:1.68;color:${palette.bodyText};overflow-wrap:anywhere;">
+      <td class="relay-content" style="padding:26px 20px 24px;">
+        ${safeBadge ? `<div style="font-size:11px;color:#71717a;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:8px;">${escapeHtml(safeBadge)}</div>` : ''}
+        <h2 class="relay-title" style="margin:0 0 14px 0;font-size:20px;line-height:1.35;font-weight:500;color:${palette.titleText};letter-spacing:-0.015em;">${escapeHtml(safeTitle)}</h2>
+        <div style="font-size:14px;line-height:1.7;color:${palette.bodyText};overflow-wrap:anywhere;">
           ${greetingHtml}
           ${paragraphsHtml}
           ${bulletsHtml}
@@ -491,7 +481,7 @@ ${PORTFOLIO_HEAD}
     ${
       safeFooter
         ? `<tr>
-      <td class="relay-footer" style="padding:12px 22px;background:${palette.footerBg};border-top:1px solid ${palette.divider};font-size:11px;color:${palette.footerText};">
+      <td class="relay-footer" style="padding:12px 20px 20px;font-size:11px;color:${palette.footerText};">
         ${escapeHtml(safeFooter)}
       </td>
     </tr>`
