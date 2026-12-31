@@ -1,17 +1,61 @@
-# relay
+<h1 align="center">relay — Minimalist Event &amp; Email Relay</h1>
 
-Minimal, self-hosted notification and email relay powered by **Hono**, **Resend**, and **GitHub Actions**.
+<p align="center">
+  <a href="https://github.com/fal3n-4ngel/relay/issues"><img src="https://img.shields.io/github/issues/fal3n-4ngel/relay?color=fab387&labelColor=303446&style=for-the-badge" alt="Issues"></a>
+  <a href="https://github.com/fal3n-4ngel/relay/stargazers"><img src="https://img.shields.io/github/stars/fal3n-4ngel/relay?color=ca9ee6&labelColor=303446&style=for-the-badge" alt="Stars"></a>
+  <a href="https://github.com/fal3n-4ngel/relay"><img src="https://img.shields.io/github/repo-size/fal3n-4ngel/relay?color=ea999c&labelColor=303446&style=for-the-badge" alt="Repo Size"></a>
+  <a href="https://github.com/fal3n-4ngel/relay"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=Node&message=20%2B&logoColor=ca9ee6&colorA=313244&colorB=cba6f7" alt="Node 20+"></a>
+</p>
 
-Accepts structured events over HTTP (`POST /events`, `POST /events/batch`, `POST /email`) and renders every email through a unified, HTML-escaped, protocol-validated template with an optional configurable signature.
+<p align="center">
+  <a href="#overview"><strong>Overview</strong></a> ·
+  <a href="#core-capabilities"><strong>Capabilities</strong></a> ·
+  <a href="#quick-start"><strong>Quick Start</strong></a> ·
+  <a href="#http-endpoints"><strong>HTTP API</strong></a> ·
+  <a href="#google-sheets--apps-script-bridge"><strong>Apps Script</strong></a>
+</p>
 
-## Features
+---
 
-- **Unified Dark Monochrome Templates**: All alerts, digests, webhooks, and custom emails share one clean dark monochrome layout with strict HTML escaping, control-character/bidi stripping, and `http`/`https`/`mailto` URL sanitization.
-- **Configurable Signature**: Set `RELAY_SIG_*` environment variables to attach your name, role, email, and links to every email without hardcoding personal details in code.
-- **Serverless & Zero-Build**: Pure ESM Node.js (`>=20`) Hono app ready for Vercel (`vercel.json` -> `api/index.mjs`).
-- **Safe Dry-Run & Previews**: Preview rendered HTML/text via `POST /preview` or `dryRun: true` on `POST /email`.
+## Overview
 
-## Environment Variables
+**relay** is a lightweight, self-hostable notification and email relay powered by **Hono**, **Resend**, and **GitHub Actions**.
+
+It accepts structured events over HTTP (`POST /events`, `POST /events/batch`, `POST /email`) or scheduled cron workflows, routes them to dedicated handlers (`alert`, `daily_digest`, `job_digest`, `webhook`), and renders every email through a unified dark monochrome template with a configurable environment-driven signature.
+
+---
+
+## Core Capabilities
+
+- **Unified Dark Monochrome Templates** — All alerts, digests, webhooks, and custom emails share one consistent dark editorial layout (`#000000` / `#0a0a0a`) with severity-aware accents, metadata tables, code blocks, and CTA buttons.
+- **Env-Driven Signature** — Configure `RELAY_SIG_*` environment variables to attach your name, role, contact email, and links to every outgoing email with zero hardcoded personal details in code.
+- **Multi-Event Routing** — Built-in handlers for `alert` (`error`, `uptime_down`), `daily_digest` (`digest`, `weekly_digest`, `job_digest` with URL deduplication), and generic `webhook` payloads.
+- **Batching & Dry-Run Previews** — Process up to 25 events in a single `/events/batch` call, or preview rendered `{ subject, html, text, tags }` via `/preview` and `dryRun: true`.
+- **Google Sheets Bridge & Crons** — Includes [`apps-script/relay-bridge.gs`](apps-script/relay-bridge.gs) for sheet-queued automations and GitHub Actions workflows for scheduled digests.
+
+---
+
+## Engineering & Security Highlights
+
+- **Constant-Time Auth** — All mutating and preview endpoints validate `x-relay-secret` or `Authorization: Bearer` using `crypto.timingSafeEqual`.
+- **Input & Injection Hardening** — Strict HTML escaping (`escapeHtml`), ASCII control-character and Unicode bidi-override stripping (`stripControlChars`), CRLF header-injection rejection, and `http:` / `https:` / `mailto:` URL protocol sanitization (`sanitizeUrl`).
+- **Recipient Allowlisting & Rate Limiting** — Optional `RELAY_ALLOWED_RECIPIENTS` enforcement and per-hour rate limiting on `/email`, plus automatic Resend retries on `429` / `5xx` with `Idempotency-Key`.
+
+---
+
+## Quick Start
+
+### 1. Clone & Install
+
+```bash
+git clone https://github.com/fal3n-4ngel/relay.git
+cd relay
+npm ci
+```
+
+### 2. Configure Environment
+
+Set these environment variables in Vercel (framework preset: **Other** / zero-config) or your local environment:
 
 | Variable | Required | Description |
 | --- | --- | --- |
@@ -22,24 +66,31 @@ Accepts structured events over HTTP (`POST /events`, `POST /events/batch`, `POST
 | `RESEND_REPLY_TO` | Optional | Default Reply-To address |
 | `RELAY_ALLOWED_RECIPIENTS` | Optional | Comma-separated allowlist for `/email` recipients |
 | `RELAY_SITES` | Optional | Comma-separated URLs for `site-check` and `daily-digest` |
-| `RELAY_WEATHER_LAT` / `LON` | Optional | Coordinates for Open-Meteo weather in `daily-digest` (`RELAY_WEATHER_TZ`, `RELAY_WEATHER_LABEL`) |
+| `RELAY_WEATHER_LAT` / `LON` | Optional | Open-Meteo coordinates for `daily-digest` (`RELAY_WEATHER_TZ`, `RELAY_WEATHER_LABEL`) |
 | `RELAY_SIG_NAME` | Optional | Signature display name (defaults to `relay`) |
 | `RELAY_SIG_ROLE` | Optional | Signature subtitle/role |
-| `RELAY_SIG_EMAIL` | Optional | Signature email link |
-| `RELAY_SIG_WEBSITE_URL` | Optional | Signature website URL (`RELAY_SIG_WEBSITE_LABEL` for link text) |
+| `RELAY_SIG_EMAIL` | Optional | Signature contact email |
+| `RELAY_SIG_WEBSITE_URL` | Optional | Signature website URL (`RELAY_SIG_WEBSITE_LABEL` for label) |
 | `RELAY_SIG_GITHUB_URL` | Optional | Signature GitHub URL |
 | `RELAY_SIG_LINKEDIN_URL` | Optional | Signature LinkedIn URL |
 | `RELAY_SIG_FOOTER` | Optional | Footer text |
 
+### 3. Run & Verify
+
+```bash
+npm test
+DRY_RUN=true RESEND_TO=you@example.com EVENT_TYPE=alert EVENT_PAYLOAD='{"title":"Test","message":"Hello"}' npm run process
+```
+
+---
+
 ## HTTP Endpoints
 
-- `GET /health` — Health check and non-sensitive configuration flags
+- `GET /health` — Health check and non-sensitive configuration readiness flags
 - `POST /events` — Process a single event (`alert`, `daily_digest`, `job_digest`, or custom webhook)
 - `POST /events/batch` — Process up to 25 events in one request (`{ "events": [...] }`)
-- `POST /preview` — Render an event to `{ subject, html, text, tags }` without sending
+- `POST /preview` — Render an event to `{ subject, html, text, tags }` without sending email
 - `POST /email` — Send a structured custom email (`paragraphs`, `bullets`, `meta`, `codeBlock`, `ctaLabel`/`ctaUrl`, `dryRun`)
-
-### Example Request
 
 ```bash
 curl -X POST https://your-relay.vercel.app/events \
@@ -56,17 +107,40 @@ curl -X POST https://your-relay.vercel.app/events \
   }'
 ```
 
+---
+
 ## Google Sheets + Apps Script Bridge
 
 1. Create a Google Sheet with Row 1 headers:
    `timestamp | event_type | title | message | url | severity | source | status`
 2. Open **Extensions → Apps Script** and paste [`apps-script/relay-bridge.gs`](apps-script/relay-bridge.gs).
-3. In **Project Settings → Script Properties**, add `RELAY_URL` (`https://your-relay.vercel.app/events`) and `RELAY_SECRET`.
-4. Add a time-driven trigger for `processPendingRows` or run it from **Relay → Send Pending Rows**.
+3. In **Project Settings → Script Properties**, add:
+   - `RELAY_URL` = `https://your-relay.vercel.app/events`
+   - `RELAY_SECRET` = your `RELAY_SECRET`
+4. Add a time-driven trigger for `processPendingRows` or run it manually from **Relay → Send Pending Rows**.
 
-## Local Testing
+---
 
-```bash
-npm test
-DRY_RUN=true RESEND_TO=you@example.com EVENT_TYPE=alert EVENT_PAYLOAD='{"title":"Test","message":"Hello"}' npm run process
-```
+## Contributors
+
+<table>
+<tr>
+    <td align="center">
+        <a href="https://github.com/fal3n-4ngel">
+            <img src="https://avatars.githubusercontent.com/u/79042374?v=4" width="100" alt="fal3n-4ngel"/>
+            <br />
+            <sub><b>Adithya Krishnan</b></sub>
+        </a>
+    </td>
+</tr>
+</table>
+
+## Star History
+
+<a href="https://www.star-history.com/?repos=fal3n-4ngel%2Frelay&type=date&legend=top-left">
+ <picture>
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=fal3n-4ngel/relay&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=fal3n-4ngel/relay&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=fal3n-4ngel/relay&type=date&legend=top-left" />
+ </picture>
+</a>
