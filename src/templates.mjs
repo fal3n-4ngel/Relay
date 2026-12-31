@@ -129,20 +129,21 @@ export function renderLayout({
   return `<!doctype html>
 <html lang="en">
 ${PORTFOLIO_HEAD}
-<body class="relay-body" style="margin:0;padding:0;background:#111113;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#9ca3af;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" class="relay-shell" cellpadding="0" cellspacing="0" width="100%" style="max-width:580px;width:100%;table-layout:fixed;margin:0 auto;background:#111113;border:none;color:#9ca3af;">
+<body class="relay-body" style="margin:0;padding:16px 8px;background:transparent;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#d4d4d8;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" class="relay-shell" cellpadding="0" cellspacing="0" width="100%" style="max-width:516px;width:100%;table-layout:fixed;margin:0 auto;background:#111113;border:1px solid #27272a;border-radius:8px;overflow:hidden;color:#d4d4d8;">
     <tr>
-      <td class="relay-content" style="padding:26px 20px 24px;">
-        ${safeBadge ? `<div style="font-size:11px;color:#71717a;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:8px;">${escapeHtml(safeBadge)}</div>` : ''}
-        <h2 class="relay-title" style="margin:0 0 6px 0;font-size:20px;line-height:1.35;font-weight:500;color:#f4f4f5;letter-spacing:-0.015em;">${escapeHtml(safeTitle)}</h2>
-        ${safeSubtitle ? `<p style="margin:0 0 8px 0;font-size:13.5px;line-height:1.6;color:#71717a;">${escapeHtml(safeSubtitle)}</p>` : ''}
-        ${cardsHtml}
+      <td class="relay-content" style="padding:36px 28px 28px;">
+        <div style="text-align:center;padding-bottom:22px;border-bottom:1px solid #232327;">
+          ${sig.iconUrl ? `<div style="margin-bottom:14px;"><img src="${escapeHtml(sig.iconUrl)}" width="28" height="28" alt="" style="display:inline-block;border-radius:6px;" /></div>` : ''}
+          ${safeBadge ? `<div style="margin-bottom:6px;font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#71717a;">${escapeHtml(safeBadge)}</div>` : ''}
+          <h2 class="relay-title" style="margin:0;font-size:22px;line-height:1.3;font-weight:400;color:#f4f4f5;letter-spacing:-0.015em;">${escapeHtml(safeTitle)}</h2>
+          ${safeSubtitle ? `<div style="margin-top:8px;font-size:13px;line-height:1.5;color:#9ca3af;">${escapeHtml(safeSubtitle)}</div>` : ''}
+        </div>
+        <div style="padding-top:6px;">
+          ${cardsHtml}
+        </div>
         ${includeSignature ? renderSignature(signature) : ''}
-      </td>
-    </tr>
-    <tr>
-      <td class="relay-footer" style="padding:12px 20px 20px;font-size:11px;color:#52525b;">
-        ${escapeHtml(safeFooter)}
+        ${safeFooter ? `<div style="margin-top:20px;font-size:11px;color:#52525b;">${escapeHtml(safeFooter)}</div>` : ''}
       </td>
     </tr>
   </table>
@@ -457,17 +458,21 @@ export function renderCommonEmail({
     ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(safePreheader)}</div>`
     : '';
 
+  const sig = normalizeSignature(signature);
   const html = `<!doctype html>
 <html lang="en">
 ${PORTFOLIO_HEAD}
-<body class="relay-body" style="margin:0;padding:0;background:${palette.cardBg};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${palette.bodyText};-webkit-font-smoothing:antialiased;">
+<body class="relay-body" style="margin:0;padding:16px 8px;background:transparent;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${palette.bodyText};-webkit-font-smoothing:antialiased;">
   ${preheaderHtml}
-  <table role="presentation" class="relay-shell" cellpadding="0" cellspacing="0" width="100%" style="max-width:580px;width:100%;table-layout:fixed;margin:0 auto;background:${palette.cardBg};border:none;color:${palette.bodyText};">
+  <table role="presentation" class="relay-shell" cellpadding="0" cellspacing="0" width="100%" style="max-width:516px;width:100%;table-layout:fixed;margin:0 auto;background:${palette.cardBg};border:1px solid #27272a;border-radius:8px;overflow:hidden;color:${palette.bodyText};">
     <tr>
-      <td class="relay-content" style="padding:26px 20px 24px;">
-        ${safeBadge ? `<div style="font-size:11px;color:#71717a;letter-spacing:0.06em;text-transform:uppercase;margin-bottom:8px;">${escapeHtml(safeBadge)}</div>` : ''}
-        <h2 class="relay-title" style="margin:0 0 14px 0;font-size:20px;line-height:1.35;font-weight:500;color:${palette.titleText};letter-spacing:-0.015em;">${escapeHtml(safeTitle)}</h2>
-        <div style="font-size:14px;line-height:1.7;color:${palette.bodyText};overflow-wrap:anywhere;">
+      <td class="relay-content" style="padding:36px 28px 28px;">
+        <div style="text-align:center;padding-bottom:22px;border-bottom:1px solid #232327;">
+          ${sig.iconUrl ? `<div style="margin-bottom:14px;"><img src="${escapeHtml(sig.iconUrl)}" width="28" height="28" alt="" style="display:inline-block;border-radius:6px;" /></div>` : ''}
+          <h2 class="relay-title" style="margin:0;font-size:22px;line-height:1.3;font-weight:400;color:${palette.titleText};letter-spacing:-0.015em;">${escapeHtml(safeTitle)}</h2>
+          ${safeBadge ? `<div style="margin-top:8px;font-size:13px;line-height:1.5;color:#9ca3af;">${escapeHtml(safeBadge)}</div>` : ''}
+        </div>
+        <div style="padding-top:22px;font-size:14px;line-height:1.68;color:${palette.bodyText};overflow-wrap:anywhere;">
           ${greetingHtml}
           ${paragraphsHtml}
           ${bulletsHtml}
@@ -476,17 +481,9 @@ ${PORTFOLIO_HEAD}
         </div>
         ${ctaHtml}
         ${signatureHtml}
+        ${safeFooter ? `<div style="margin-top:20px;font-size:11px;color:${palette.footerText};">${escapeHtml(safeFooter)}</div>` : ''}
       </td>
     </tr>
-    ${
-      safeFooter
-        ? `<tr>
-      <td class="relay-footer" style="padding:12px 20px 20px;font-size:11px;color:${palette.footerText};">
-        ${escapeHtml(safeFooter)}
-      </td>
-    </tr>`
-        : ''
-    }
   </table>
 </body>
 </html>`;
