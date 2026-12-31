@@ -3,7 +3,8 @@ import { Hono } from 'hono';
 import { processEvent, parsePayload } from './process.mjs';
 import { routeEvent } from './handlers/index.mjs';
 import { sendEmail } from './resend.mjs';
-import { renderPortfolioEmail } from './templates.mjs';
+import { renderCommonEmail } from './templates.mjs';
+import { renderAdminPage } from './admin-ui.mjs';
 
 const MAX_BATCH_SIZE = 25;
 const EMAIL_REGEX = /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']+$/;
@@ -254,14 +255,19 @@ export function createApp(getEnv = () => process.env) {
       return c.json({ ok: false, error: 'Hourly custom email rate limit exceeded' }, 429);
     }
 
-    const { html, text } = renderPortfolioEmail({
+    const { html, text } = renderCommonEmail({
       badge: typeof body?.badge === 'string' ? body.badge.trim().slice(0, 32) : 'note',
+      preheader: typeof body?.preheader === 'string' ? body.preheader.trim().slice(0, 160) : '',
+      greeting: typeof body?.greeting === 'string' ? body.greeting.trim().slice(0, 120) : '',
       title: title.slice(0, 200),
       paragraphs,
       bullets,
+      meta: Array.isArray(body?.meta) ? body.meta.slice(0, 20) : [],
       codeBlock: typeof body?.codeBlock === 'string' ? body.codeBlock.trim().slice(0, 2000) : '',
       ctaLabel: typeof body?.ctaLabel === 'string' ? body.ctaLabel.trim().slice(0, 60) : '',
       ctaUrl: typeof body?.ctaUrl === 'string' ? body.ctaUrl.trim() : '',
+      includeSignature: body?.includeSignature !== false,
+      appearance: body?.appearance === 'light' ? 'light' : 'dark',
     });
 
     try {
@@ -290,6 +296,20 @@ export function createApp(getEnv = () => process.env) {
     }
   };
 
+  const adminHandler = (c) => {
+    c.header('Cache-Control', 'no-store');
+    c.header('X-Content-Type-Options', 'nosniff');
+    c.header('X-Frame-Options', 'DENY');
+    c.header('Referrer-Policy', 'no-referrer');
+    c.header(
+      'Content-Security-Policy',
+      "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-src 'self';"
+    );
+    return c.html(renderAdminPage());
+  };
+
+  app.get('/admin', adminHandler);
+  app.get('/api/admin', adminHandler);
   app.post('/events', eventHandler);
   app.post('/api/events', eventHandler);
   app.post('/events/batch', batchHandler);

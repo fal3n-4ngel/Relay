@@ -209,65 +209,257 @@ export function renderDigestCard({ label, bodyHtml }) {
   </div>`;
 }
 
+export const DEFAULT_SIGNATURE = Object.freeze({
+  name: 'Adithya Krishnan',
+  role: 'Software Engineer · Open Source',
+  email: 'hello@adithyakrishnan.com',
+  websiteLabel: 'adithyakrishnan.com',
+  websiteUrl: 'https://www.adithyakrishnan.com',
+  githubUrl: 'https://github.com/fal3n-4ngel',
+  linkedinUrl: 'https://www.linkedin.com/in/fal3n-4ngel/',
+  footer: 'kerala, india • adithyakrishnan.com',
+});
+
 /**
- * Render a monochrome portfolio-themed email (adithyakrishnan.com) from structured fields.
- * All dynamic text is HTML-escaped and CTA URLs are protocol-validated.
+ * Strip ASCII control characters (and optionally newlines/tabs) plus bidi overrides
+ * so untrusted strings cannot inject headers, break layout, or spoof text direction.
  */
-export function renderPortfolioEmail({
+export function stripControlChars(value, { allowNewlines = false } = {}) {
+  const str = String(value ?? '');
+  const cleaned = allowNewlines
+    ? str.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, '')
+    : str.replace(/[\u0000-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, ' ');
+  return cleaned.trim();
+}
+
+function normalizeSignature(signature = {}) {
+  const srcObj = signature && typeof signature === 'object' ? signature : {};
+  return {
+    name: stripControlChars(srcObj.name || DEFAULT_SIGNATURE.name),
+    role: stripControlChars(srcObj.role ?? DEFAULT_SIGNATURE.role),
+    email: stripControlChars(srcObj.email ?? DEFAULT_SIGNATURE.email),
+    websiteLabel: stripControlChars(srcObj.websiteLabel ?? DEFAULT_SIGNATURE.websiteLabel),
+    websiteUrl: sanitizeUrl(srcObj.websiteUrl ?? DEFAULT_SIGNATURE.websiteUrl),
+    githubUrl: sanitizeUrl(srcObj.githubUrl ?? DEFAULT_SIGNATURE.githubUrl),
+    linkedinUrl: sanitizeUrl(srcObj.linkedinUrl ?? DEFAULT_SIGNATURE.linkedinUrl),
+  };
+}
+
+/**
+ * Render the HTML email signature block with protocol-validated links and escaped text.
+ */
+export function renderSignature(signature = {}, { appearance = 'dark' } = {}) {
+  const sig = normalizeSignature(signature);
+  const isLight = appearance === 'light';
+  const borderTop = isLight ? '#e4e4e7' : '#27272a';
+  const accentBar = isLight ? '#18181b' : '#ffffff';
+  const nameColor = isLight ? '#18181b' : '#ffffff';
+  const roleColor = isLight ? '#52525b' : '#a1a1aa';
+  const emailColor = isLight ? '#27272a' : '#e4e4e7';
+  const linkColor = isLight ? '#52525b' : '#a1a1aa';
+  const dotColor = isLight ? '#d4d4d8' : '#3f3f46';
+
+  const mailHref = sig.email ? sanitizeUrl(`mailto:${sig.email}`) : '';
+  const links = [];
+  if (sig.websiteUrl) {
+    links.push(
+      `<a href="${escapeHtml(sig.websiteUrl)}" target="_blank" rel="noopener noreferrer" style="color:${linkColor};text-decoration:none;">${escapeHtml(sig.websiteLabel || sig.websiteUrl)}</a>`
+    );
+  }
+  if (sig.githubUrl) {
+    links.push(
+      `<a href="${escapeHtml(sig.githubUrl)}" target="_blank" rel="noopener noreferrer" style="color:${linkColor};text-decoration:none;">github</a>`
+    );
+  }
+  if (sig.linkedinUrl) {
+    links.push(
+      `<a href="${escapeHtml(sig.linkedinUrl)}" target="_blank" rel="noopener noreferrer" style="color:${linkColor};text-decoration:none;">linkedin</a>`
+    );
+  }
+
+  return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:24px;border-top:1px solid ${borderTop};">
+    <tr>
+      <td style="padding-top:16px;">
+        <table role="presentation" cellpadding="0" cellspacing="0">
+          <tr>
+            <td style="width:2px;background:${accentBar};border-radius:2px;"></td>
+            <td style="padding-left:12px;">
+              <div style="font-size:13.5px;font-weight:600;color:${nameColor};letter-spacing:-0.01em;line-height:1.3;">${escapeHtml(sig.name)}</div>
+              ${sig.role ? `<div style="font-size:11.5px;color:${roleColor};font-weight:400;margin-top:2px;line-height:1.35;">${escapeHtml(sig.role)}</div>` : ''}
+              <div style="font-size:11.5px;color:${linkColor};margin-top:7px;line-height:1.5;">
+                ${mailHref ? `<a href="${escapeHtml(mailHref)}" style="color:${emailColor};text-decoration:none;">${escapeHtml(sig.email)}</a><br />` : ''}
+                ${links.join(`<span style="color:${dotColor};"> &middot; </span>`)}
+              </div>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>`;
+}
+
+/**
+ * Render the plain-text signature block.
+ */
+export function renderSignatureText(signature = {}) {
+  const sig = normalizeSignature(signature);
+  const contactParts = [sig.email, sig.websiteUrl].filter(Boolean);
+  return [
+    '--',
+    sig.name,
+    ...(sig.role ? [sig.role] : []),
+    ...(contactParts.length > 0 ? [contactParts.join(' | ')] : []),
+  ];
+}
+
+/**
+ * Render a clean, safe common email template with Adithya Krishnan's signature.
+ * All dynamic text is control-char stripped and HTML-escaped; all URLs are protocol-validated.
+ */
+export function renderCommonEmail({
   badge = 'note',
-  title,
+  preheader = '',
+  greeting = '',
+  title = '',
   paragraphs = [],
   bullets = [],
+  meta = [],
   codeBlock = '',
   ctaLabel = '',
   ctaUrl = '',
-}) {
+  includeSignature = true,
+  signature = {},
+  footer = DEFAULT_SIGNATURE.footer,
+  appearance = 'dark',
+} = {}) {
+  const isLight = appearance === 'light';
+  const palette = isLight
+    ? {
+        bodyBg: '#f5f4f0',
+        cardBg: '#ffffff',
+        cardBorder: '#e4e4e7',
+        divider: '#f1f1ef',
+        headerText: '#18181b',
+        badgeBg: '#f4f4f5',
+        badgeBorder: '#e4e4e7',
+        badgeText: '#52525b',
+        titleText: '#18181b',
+        bodyText: '#3f3f46',
+        mutedText: '#71717a',
+        codeBg: '#fafaf9',
+        codeBorder: '#e4e4e7',
+        codeText: '#27272a',
+        ctaBg: '#18181b',
+        ctaText: '#ffffff',
+        footerBg: '#fafaf9',
+        footerText: '#71717a',
+        colorScheme: 'light',
+      }
+    : {
+        bodyBg: '#000000',
+        cardBg: '#0a0a0a',
+        cardBorder: '#27272a',
+        divider: '#18181b',
+        headerText: '#ffffff',
+        badgeBg: '#18181b',
+        badgeBorder: '#27272a',
+        badgeText: '#a1a1aa',
+        titleText: '#ffffff',
+        bodyText: '#d4d4d8',
+        mutedText: '#a1a1aa',
+        codeBg: '#111113',
+        codeBorder: '#27272a',
+        codeText: '#e4e4e7',
+        ctaBg: '#ffffff',
+        ctaText: '#000000',
+        footerBg: '#050505',
+        footerText: '#71717a',
+        colorScheme: 'dark',
+      };
+
+  const safeBadge = stripControlChars(badge);
+  const safePreheader = stripControlChars(preheader);
+  const safeGreeting = stripControlChars(greeting);
+  const safeTitle = stripControlChars(title);
+  const safeFooter = stripControlChars(footer);
+  const safeCtaLabel = stripControlChars(ctaLabel);
+  const safeCtaUrl = sanitizeUrl(ctaUrl);
+
   const safeParagraphs = Array.isArray(paragraphs)
-    ? paragraphs.map((p) => String(p ?? '').trim()).filter(Boolean)
+    ? paragraphs.map((p) => stripControlChars(p, { allowNewlines: true })).filter(Boolean)
     : [];
   const safeBullets = Array.isArray(bullets)
-    ? bullets.map((b) => String(b ?? '').trim()).filter(Boolean)
+    ? bullets.map((b) => stripControlChars(b)).filter(Boolean)
+    : [];
+  const safeMeta = Array.isArray(meta)
+    ? meta
+        .filter((item) => item && typeof item === 'object')
+        .map((item) => ({
+          label: stripControlChars(item.label),
+          value: stripControlChars(item.value),
+        }))
+        .filter((item) => item.label && item.value)
     : [];
 
+  const greetingHtml = safeGreeting
+    ? `<p style="margin:0 0 14px 0;color:${palette.headerText};font-weight:500;">${escapeHtml(safeGreeting)}</p>`
+    : '';
+
   const paragraphsHtml = safeParagraphs
-    .map((p) => `<p style="margin:0 0 14px 0;">${escapeHtml(p)}</p>`)
+    .map((p) => `<p style="margin:0 0 14px 0;">${escapeHtml(p).replace(/\n/g, '<br />')}</p>`)
     .join('\n');
 
   const bulletsHtml =
     safeBullets.length > 0
-      ? `<ul style="margin:0 0 18px 0;padding-left:18px;color:#d4d4d8;">${safeBullets
+      ? `<ul style="margin:0 0 18px 0;padding-left:18px;color:${palette.bodyText};">${safeBullets
           .map((b) => `<li style="margin-bottom:6px;">${escapeHtml(b)}</li>`)
           .join('')}</ul>`
       : '';
 
-  const safeCodeBlock = typeof codeBlock === 'string' ? codeBlock.trim() : '';
+  const metaHtml =
+    safeMeta.length > 0
+      ? `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin:0 0 18px 0;background:${palette.codeBg};border:1px solid ${palette.codeBorder};border-radius:6px;">${safeMeta
+          .map(
+            (row, idx) =>
+              `<tr><td style="padding:8px 12px;font-size:12px;color:${palette.mutedText};${idx > 0 ? `border-top:1px solid ${palette.divider};` : ''}width:34%;">${escapeHtml(row.label)}</td><td style="padding:8px 12px;font-size:12.5px;color:${palette.headerText};font-weight:500;${idx > 0 ? `border-top:1px solid ${palette.divider};` : ''}">${escapeHtml(row.value)}</td></tr>`
+          )
+          .join('')}</table>`
+      : '';
+
+  const safeCodeBlock =
+    typeof codeBlock === 'string' ? stripControlChars(codeBlock, { allowNewlines: true }) : '';
   const codeBlockHtml = safeCodeBlock
-    ? `<pre style="margin:0 0 16px 0;padding:12px 14px;background:#111113;border:1px solid #27272a;border-radius:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;line-height:1.55;color:#e4e4e7;white-space:pre-wrap;overflow-x:auto;">${escapeHtml(safeCodeBlock)}</pre>`
+    ? `<pre style="margin:0 0 16px 0;padding:12px 14px;background:${palette.codeBg};border:1px solid ${palette.codeBorder};border-radius:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;line-height:1.55;color:${palette.codeText};white-space:pre-wrap;overflow-x:auto;">${escapeHtml(safeCodeBlock)}</pre>`
     : '';
 
-  const safeCtaUrl = sanitizeUrl(ctaUrl);
   const ctaHtml =
-    safeCtaUrl && ctaLabel
-      ? `<div style="margin:22px 0 6px 0;"><a href="${escapeHtml(safeCtaUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:11px 22px;background:#ffffff;color:#000000;text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:0.04em;border-radius:6px;">${escapeHtml(ctaLabel)}</a></div>`
+    safeCtaUrl && safeCtaLabel
+      ? `<div style="margin:22px 0 6px 0;"><a href="${escapeHtml(safeCtaUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:11px 22px;background:${palette.ctaBg};color:${palette.ctaText};text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:0.04em;border-radius:6px;">${escapeHtml(safeCtaLabel)}</a></div>`
       : '';
+
+  const signatureHtml = includeSignature ? renderSignature(signature, { appearance }) : '';
+  const preheaderHtml = safePreheader
+    ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(safePreheader)}</div>`
+    : '';
 
   const html = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-  <meta name="color-scheme" content="dark" />
+  <meta name="color-scheme" content="${palette.colorScheme}" />
 </head>
-<body style="margin:0;padding:24px 16px;background:#000000;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f4f4f5;-webkit-font-smoothing:antialiased;">
-  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;margin:0 auto;background:#0a0a0a;border:1px solid #27272a;border-radius:10px;overflow:hidden;color:#f4f4f5;">
+<body style="margin:0;padding:24px 16px;background:${palette.bodyBg};font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${palette.bodyText};-webkit-font-smoothing:antialiased;">
+  ${preheaderHtml}
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;margin:0 auto;background:${palette.cardBg};border:1px solid ${palette.cardBorder};border-radius:10px;overflow:hidden;color:${palette.bodyText};">
     <tr>
-      <td style="padding:20px 32px;border-bottom:1px solid #18181b;">
+      <td style="padding:20px 32px;border-bottom:1px solid ${palette.divider};">
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
           <tr>
-            <td style="font-size:15px;font-weight:500;letter-spacing:-0.02em;color:#ffffff;">Adithya Krishnan</td>
+            <td style="font-size:15px;font-weight:500;letter-spacing:-0.02em;color:${palette.headerText};">${escapeHtml(normalizeSignature(signature).name)}</td>
             <td align="right">${
-              badge
-                ? `<span style="display:inline-block;padding:3px 10px;background:#18181b;border:1px solid #27272a;border-radius:999px;font-size:10.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:#a1a1aa;">${escapeHtml(badge)}</span>`
+              safeBadge
+                ? `<span style="display:inline-block;padding:3px 10px;background:${palette.badgeBg};border:1px solid ${palette.badgeBorder};border-radius:999px;font-size:10.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:${palette.badgeText};">${escapeHtml(safeBadge)}</span>`
                 : ''
             }</td>
           </tr>
@@ -276,60 +468,48 @@ export function renderPortfolioEmail({
     </tr>
     <tr>
       <td style="padding:28px 32px 24px 32px;">
-        <h2 style="margin:0 0 16px 0;font-size:22px;line-height:1.25;font-weight:500;color:#ffffff;letter-spacing:-0.025em;">${escapeHtml(title)}</h2>
-        <div style="font-size:14.5px;line-height:1.7;color:#d4d4d8;">
+        <h2 style="margin:0 0 16px 0;font-size:22px;line-height:1.25;font-weight:500;color:${palette.titleText};letter-spacing:-0.025em;">${escapeHtml(safeTitle)}</h2>
+        <div style="font-size:14.5px;line-height:1.7;color:${palette.bodyText};">
+          ${greetingHtml}
           ${paragraphsHtml}
           ${bulletsHtml}
+          ${metaHtml}
           ${codeBlockHtml}
         </div>
         ${ctaHtml}
-        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:24px;border-top:1px solid #27272a;">
-          <tr>
-            <td style="padding-top:14px;">
-              <table role="presentation" cellpadding="0" cellspacing="0">
-                <tr>
-                  <td style="width:2px;background:#ffffff;border-radius:2px;"></td>
-                  <td style="padding-left:10px;">
-                    <div style="font-size:13.5px;font-weight:500;color:#ffffff;letter-spacing:-0.01em;line-height:1.25;">Adithya Krishnan</div>
-                    <div style="font-size:11.5px;color:#a1a1aa;font-weight:400;margin-top:1px;line-height:1.3;">Software Engineer &middot; Open Source</div>
-                    <div style="font-size:11.5px;color:#71717a;margin-top:6px;line-height:1.45;">
-                      <a href="mailto:hello@adithyakrishnan.com" style="color:#e4e4e7;text-decoration:none;">hello@adithyakrishnan.com</a><br />
-                      <a href="https://www.adithyakrishnan.com" style="color:#a1a1aa;text-decoration:none;">adithyakrishnan.com</a>
-                      <span style="color:#3f3f46;"> &middot; </span>
-                      <a href="https://github.com/fal3n-4ngel" style="color:#a1a1aa;text-decoration:none;">github</a>
-                      <span style="color:#3f3f46;"> &middot; </span>
-                      <a href="https://www.linkedin.com/in/fal3n-4ngel/" style="color:#a1a1aa;text-decoration:none;">linkedin</a>
-                    </div>
-                  </td>
-                </tr>
-              </table>
-            </td>
-          </tr>
-        </table>
+        ${signatureHtml}
       </td>
     </tr>
-    <tr>
-      <td style="padding:12px 32px;background:#050505;border-top:1px solid #18181b;font-size:11.5px;color:#71717a;">
-        kerala, india &bull; adithyakrishnan.com
+    ${
+      safeFooter
+        ? `<tr>
+      <td style="padding:12px 32px;background:${palette.footerBg};border-top:1px solid ${palette.divider};font-size:11.5px;color:${palette.footerText};">
+        ${escapeHtml(safeFooter)}
       </td>
-    </tr>
+    </tr>`
+        : ''
+    }
   </table>
 </body>
 </html>`;
 
   const textParts = [
-    title,
-    '',
+    ...(safeTitle ? [safeTitle, ''] : []),
+    ...(safeGreeting ? [safeGreeting, ''] : []),
     ...safeParagraphs,
     ...(safeBullets.length > 0 ? ['', ...safeBullets.map((b) => `- ${b}`)] : []),
+    ...(safeMeta.length > 0 ? ['', ...safeMeta.map((m) => `${m.label}: ${m.value}`)] : []),
     ...(safeCodeBlock ? ['', safeCodeBlock] : []),
-    ...(safeCtaUrl && ctaLabel ? ['', `${ctaLabel}: ${safeCtaUrl}`] : []),
-    '',
-    '--',
-    'Adithya Krishnan',
-    'Software Engineer · Open Source',
-    'hello@adithyakrishnan.com | https://www.adithyakrishnan.com',
+    ...(safeCtaUrl && safeCtaLabel ? ['', `${safeCtaLabel}: ${safeCtaUrl}`] : []),
+    ...(includeSignature ? ['', ...renderSignatureText(signature)] : []),
   ];
 
   return { html, text: textParts.join('\n') };
+}
+
+/**
+ * Backward-compatible alias for renderCommonEmail.
+ */
+export function renderPortfolioEmail(options) {
+  return renderCommonEmail(options);
 }

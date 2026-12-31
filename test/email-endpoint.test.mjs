@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.mjs';
-import { renderPortfolioEmail } from '../src/templates.mjs';
+import { renderCommonEmail, renderPortfolioEmail } from '../src/templates.mjs';
 
 function makeApp(extraEnv = {}) {
   return createApp(() => ({
@@ -106,4 +106,49 @@ test('POST /api/email dryRun returns rendered portfolio HTML and enforces allowl
   assert.equal(data.id, 'dry-run');
   assert.match(data.html, /Adithya Krishnan/);
   assert.match(data.html, /https:\/\/www\.adithyakrishnan\.com/);
+});
+
+test('renderCommonEmail supports light theme, meta rows, bidi/control stripping, and optional signature', () => {
+  const { html, text } = renderCommonEmail({
+    badge: 'release\u202E',
+    preheader: 'Release notes',
+    greeting: 'Hi team,',
+    title: 'v2.0\u0007 Live',
+    paragraphs: ['Line one\nLine two'],
+    meta: [{ label: 'Repo', value: 'relay<script>' }],
+    appearance: 'light',
+    includeSignature: true,
+  });
+
+  assert.match(html, /#f5f4f0/);
+  assert.match(html, /Hi team,/);
+  assert.match(html, /Line one<br \/>Line two/);
+  assert.match(html, /relay&lt;script&gt;/);
+  assert.doesNotMatch(html, /\u202E|\u0007/);
+  assert.match(html, /Adithya Krishnan/);
+  assert.match(text, /Software Engineer · Open Source/);
+
+  const noSig = renderCommonEmail({
+    title: 'Plain',
+    paragraphs: ['Only body'],
+    includeSignature: false,
+  });
+  assert.doesNotMatch(noSig.text, /Software Engineer/);
+});
+
+test('GET /admin and /api/admin serve Admin UI with security headers and no leaked secrets', async () => {
+  const app = makeApp({ RESEND_API_KEY: 're_super_secret_key_999' });
+
+  for (const path of ['/admin', '/api/admin']) {
+    const res = await app.request(`http://localhost${path}`);
+    assert.equal(res.status, 200);
+    assert.equal(res.headers.get('cache-control'), 'no-store');
+    assert.equal(res.headers.get('x-frame-options'), 'DENY');
+    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+    const html = await res.text();
+    assert.match(html, /relay admin/);
+    assert.match(html, /sandbox=""/);
+    assert.doesNotMatch(html, /test-secret-123/);
+    assert.doesNotMatch(html, /re_super_secret_key_999/);
+  }
 });
