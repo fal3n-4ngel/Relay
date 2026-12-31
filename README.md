@@ -1,10 +1,10 @@
-<h1 align="center">relay — Minimalist Event &amp; Email Relay</h1>
+<h1 align="center">Relay — Minimalist Event &amp; Email Relay</h1>
 
 <p align="center">
-  <a href="https://github.com/fal3n-4ngel/relay/issues"><img src="https://img.shields.io/github/issues/fal3n-4ngel/relay?color=fab387&labelColor=303446&style=for-the-badge" alt="Issues"></a>
-  <a href="https://github.com/fal3n-4ngel/relay/stargazers"><img src="https://img.shields.io/github/stars/fal3n-4ngel/relay?color=ca9ee6&labelColor=303446&style=for-the-badge" alt="Stars"></a>
-  <a href="https://github.com/fal3n-4ngel/relay"><img src="https://img.shields.io/github/repo-size/fal3n-4ngel/relay?color=ea999c&labelColor=303446&style=for-the-badge" alt="Repo Size"></a>
-  <a href="https://github.com/fal3n-4ngel/relay"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=Node&message=20%2B&logoColor=ca9ee6&colorA=313244&colorB=cba6f7" alt="Node 20+"></a>
+  <a href="https://github.com/fal3n-4ngel/Relay/issues"><img src="https://img.shields.io/github/issues/fal3n-4ngel/Relay?color=fab387&labelColor=303446&style=for-the-badge" alt="Issues"></a>
+  <a href="https://github.com/fal3n-4ngel/Relay/stargazers"><img src="https://img.shields.io/github/stars/fal3n-4ngel/Relay?color=ca9ee6&labelColor=303446&style=for-the-badge" alt="Stars"></a>
+  <a href="https://github.com/fal3n-4ngel/Relay"><img src="https://img.shields.io/github/repo-size/fal3n-4ngel/Relay?color=ea999c&labelColor=303446&style=for-the-badge" alt="Repo Size"></a>
+  <a href="https://github.com/fal3n-4ngel/Relay"><img src="https://img.shields.io/static/v1.svg?style=for-the-badge&label=Node&message=20%2B&logoColor=ca9ee6&colorA=313244&colorB=cba6f7" alt="Node 20+"></a>
 </p>
 
 <p align="center">
@@ -48,8 +48,8 @@ It accepts structured events over HTTP (`POST /events`, `POST /events/batch`, `P
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/fal3n-4ngel/relay.git
-cd relay
+git clone https://github.com/fal3n-4ngel/Relay.git
+cd Relay
 npm ci
 ```
 
@@ -137,10 +137,10 @@ curl -X POST https://your-relay.vercel.app/events \
 
 ## Star History
 
-<a href="https://www.star-history.com/?repos=fal3n-4ngel%2Frelay&type=date&legend=top-left">
+<a href="https://www.star-history.com/?repos=fal3n-4ngel%2FRelay&type=date&legend=top-left">
  <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=fal3n-4ngel/relay&type=date&theme=dark&legend=top-left" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=fal3n-4ngel/relay&type=date&legend=top-left" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=fal3n-4ngel/relay&type=date&legend=top-left" />
+   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=fal3n-4ngel/Relay&type=date&theme=dark&legend=top-left" />
+   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=fal3n-4ngel/Relay&type=date&legend=top-left" />
+   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=fal3n-4ngel/Relay&type=date&legend=top-left" />
  </picture>
 </a>
