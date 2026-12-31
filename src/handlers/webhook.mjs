@@ -19,7 +19,7 @@ export function handleWebhook(eventType, payload = {}) {
   const { subject: _s, title: _t, message: _m, to: _to, source: _src, url: _url, ...rest } = payload;
 
   const messageHtml = message
-    ? `<p style="margin:0;white-space:pre-wrap;color:#1f2328;">${escapeHtml(message)}</p>`
+    ? `<p style="margin:0;white-space:pre-wrap;color:#e4e4e7;">${escapeHtml(message)}</p>`
     : '';
   const buttonHtml = payload.url ? renderButton('View details', payload.url, THEMES.green) : '';
 

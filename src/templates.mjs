@@ -30,107 +30,125 @@ export function sanitizeUrl(raw) {
 
 export const THEMES = {
   green: {
-    primary: '#234a35',     // deep calm forest green
-    accent: '#4a7059',      // muted sage
-    sageStrip: '#dce8dd',   // soft sage band
-    sageText: '#243c2c',
-    pillBg: '#e8f0e9',
-    pillBorder: '#c8dacb',
-    pillText: '#234a35',
+    primary: '#ffffff',
+    accent: '#a1a1aa',
+    sageStrip: '#18181b',
+    sageText: '#d4d4d8',
+    pillBg: '#18181b',
+    pillBorder: '#27272a',
+    pillText: '#e4e4e7',
   },
   amber: {
-    primary: '#7a5c24',
-    accent: '#947438',
-    sageStrip: '#f3ebd8',
-    sageText: '#574118',
-    pillBg: '#f7f1e3',
-    pillBorder: '#dfd0ae',
-    pillText: '#664b1a',
+    primary: '#fbbf24',
+    accent: '#fbbf24',
+    sageStrip: '#272012',
+    sageText: '#fde68a',
+    pillBg: '#272012',
+    pillBorder: '#523b14',
+    pillText: '#fcd34d',
   },
   red: {
-    primary: '#8a2e2e',
-    accent: '#a34343',
-    sageStrip: '#f4e2e2',
-    sageText: '#662020',
-    pillBg: '#f9ebeb',
-    pillBorder: '#e2bdbd',
-    pillText: '#752323',
+    primary: '#f87171',
+    accent: '#f87171',
+    sageStrip: '#2a1414',
+    sageText: '#fecaca',
+    pillBg: '#2a1414',
+    pillBorder: '#5c2323',
+    pillText: '#fca5a5',
   },
 };
 
-const LIGHT_MODE_HEAD = `<head>
+const PORTFOLIO_HEAD = `<head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1.0" />
-  <meta name="color-scheme" content="light only" />
-  <meta name="supported-color-schemes" content="light only" />
-  <style>:root { color-scheme: light only; }</style>
+  <meta name="color-scheme" content="dark" />
 </head>`;
 
 /**
  * Render a pill-shaped badge.
  */
 export function renderPill(label, theme = THEMES.green) {
-  return `<div style="display:inline-block;padding:4px 12px;background:${theme.pillBg};border:1px solid ${theme.pillBorder};border-radius:999px;font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:${theme.pillText};">${escapeHtml(label)}</div>`;
+  return `<div style="display:inline-block;padding:3px 10px;background:${theme.pillBg};border:1px solid ${theme.pillBorder};border-radius:999px;font-size:10.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:${theme.pillText};">${escapeHtml(label)}</div>`;
 }
 
 /**
- * Render a rounded pill CTA button.
+ * Render a clean portfolio CTA button.
  * Returns an empty string if the URL is invalid or uses an unsafe protocol.
  */
 export function renderButton(label, url, theme = THEMES.green) {
   const safeUrl = sanitizeUrl(url);
   if (!safeUrl) return '';
-  return `<div style="margin-top:20px;"><a href="${escapeHtml(safeUrl)}" style="display:block;text-align:center;padding:13px 22px;background:${theme.primary};color:#ffffff;text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;border-radius:999px;">${escapeHtml(label)}</a></div>`;
+  const isWhite = theme.primary === '#ffffff';
+  const textColor = isWhite ? '#000000' : '#0a0a0a';
+  return `<div style="margin-top:20px;"><a href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:11px 22px;background:${theme.primary};color:${textColor};text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:0.04em;border-radius:6px;">${escapeHtml(label)}</a></div>`;
 }
 
 /**
- * Render a soft rounded bento card for alerts/webhooks.
+ * Render a monochrome portfolio card for alerts/webhooks.
  */
-export function renderCard({ pill, title, bodyHtml }) {
-  return `<div style="background:#ffffff;border:1px solid #e6eae4;border-radius:14px;padding:22px 24px;margin-top:16px;box-shadow:0 1px 2px rgba(20,28,24,0.03);">
-    ${pill ? `<div style="margin-bottom:12px;">${renderPill(pill)}</div>` : ''}
-    ${title ? `<h2 style="margin:0 0 10px;font-size:17px;font-weight:600;letter-spacing:-0.01em;line-height:1.35;color:#141c18;">${escapeHtml(title)}</h2>` : ''}
-    <div style="font-size:14px;line-height:1.65;color:#4a5750;">
+export function renderCard({ pill, title, bodyHtml, theme = THEMES.green }) {
+  return `<div style="background:#111113;border:1px solid #27272a;border-radius:8px;padding:18px 20px;margin-top:16px;">
+    ${pill ? `<div style="margin-bottom:12px;">${renderPill(pill, theme)}</div>` : ''}
+    ${title ? `<h3 style="margin:0 0 10px;font-size:16px;font-weight:500;letter-spacing:-0.015em;line-height:1.35;color:#ffffff;">${escapeHtml(title)}</h3>` : ''}
+    <div style="font-size:14px;line-height:1.65;color:#d4d4d8;">
       ${bodyHtml}
     </div>
   </div>`;
 }
 
 /**
- * Wrap alerts and webhooks in a forced light-mode bento + editorial sheet layout.
+ * Wrap alerts and webhooks in the unified portfolio-themed layout with signature.
  */
 export function renderLayout({
   badge,
   title,
   subtitle = '',
   cardsHtml,
-  footer = 'relay',
+  footer = DEFAULT_SIGNATURE.footer,
   theme = THEMES.green,
+  signature = {},
+  includeSignature = true,
 }) {
+  const safeBadge = stripControlChars(badge);
+  const safeTitle = stripControlChars(title);
+  const safeSubtitle = stripControlChars(subtitle);
+  const safeFooter = stripControlChars(footer || DEFAULT_SIGNATURE.footer);
+  const sigName = normalizeSignature(signature).name;
+
   return `<!doctype html>
-<html lang="en" style="color-scheme:light only;">
-${LIGHT_MODE_HEAD}
-  <body style="margin:0;padding:36px 16px;background:#eceee9;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;color:#141c18;-webkit-font-smoothing:antialiased;color-scheme:light only;">
-    <div style="max-width:600px;margin:0 auto;background:#fafaf7;border:1px solid #dfe3dc;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(20,28,24,0.04);">
-      <!-- Masthead & Header -->
-      <div style="padding:28px 30px 24px;text-align:center;border-bottom:1px solid #e8ece5;">
-        <div style="font-size:11px;font-weight:600;letter-spacing:0.22em;text-transform:uppercase;color:#627068;margin-bottom:14px;">RELAY</div>
-        ${badge ? `<div style="margin-bottom:10px;font-size:11px;font-weight:600;letter-spacing:0.14em;text-transform:uppercase;color:${theme.accent};">${escapeHtml(badge)}</div>` : ''}
-        <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:24px;font-weight:400;line-height:1.3;color:#1c2620;">${escapeHtml(title)}</h1>
-        ${subtitle ? `<p style="margin:10px auto 0;max-width:460px;font-size:13.5px;line-height:1.55;color:#5b6961;">${escapeHtml(subtitle)}</p>` : ''}
-      </div>
-
-      <!-- Content -->
-      <div style="padding:8px 24px 26px;">
+<html lang="en">
+${PORTFOLIO_HEAD}
+<body style="margin:0;padding:24px 16px;background:#000000;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#d4d4d8;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;margin:0 auto;background:#0a0a0a;border:1px solid #27272a;border-radius:10px;overflow:hidden;color:#d4d4d8;">
+    <tr>
+      <td style="padding:20px 32px;border-bottom:1px solid #18181b;">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+          <tr>
+            <td style="font-size:15px;font-weight:500;letter-spacing:-0.02em;color:#ffffff;">${escapeHtml(sigName)}</td>
+            <td align="right">${
+              safeBadge
+                ? `<span style="display:inline-block;padding:3px 10px;background:${theme.pillBg};border:1px solid ${theme.pillBorder};border-radius:999px;font-size:10.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:${theme.pillText};">${escapeHtml(safeBadge)}</span>`
+                : ''
+            }</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px 32px 24px 32px;">
+        <h2 style="margin:0 0 8px 0;font-size:22px;line-height:1.25;font-weight:500;color:#ffffff;letter-spacing:-0.025em;">${escapeHtml(safeTitle)}</h2>
+        ${safeSubtitle ? `<p style="margin:0 0 16px 0;font-size:14px;line-height:1.6;color:#a1a1aa;">${escapeHtml(safeSubtitle)}</p>` : ''}
         ${cardsHtml}
-      </div>
-
-      <!-- Deep Forest Footer -->
-      <div style="background:${theme.primary};padding:18px 24px;text-align:center;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#cfe0d4;">
-        ${escapeHtml(footer)}
-      </div>
-    </div>
-  </body>
+        ${includeSignature ? renderSignature(signature, { appearance: 'dark' }) : ''}
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:12px 32px;background:#050505;border-top:1px solid #18181b;font-size:11.5px;color:#71717a;">
+        ${escapeHtml(safeFooter)}
+      </td>
+    </tr>
+  </table>
+</body>
 </html>`;
 }
 
@@ -146,63 +164,45 @@ export function renderMetaTable(meta) {
     .map(([key, val]) => {
       const formatted = typeof val === 'object' ? JSON.stringify(val) : String(val);
       return `<tr>
-        <td style="padding:9px 14px 9px 0;font-size:11.5px;font-weight:600;letter-spacing:0.05em;text-transform:uppercase;color:#68756e;vertical-align:top;white-space:nowrap;border-bottom:1px solid #edf0eb;">${escapeHtml(key)}</td>
-        <td style="padding:9px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px;color:#141c18;word-break:break-word;border-bottom:1px solid #edf0eb;">${escapeHtml(formatted)}</td>
+        <td style="padding:8px 14px 8px 0;font-size:11.5px;font-weight:500;letter-spacing:0.05em;text-transform:uppercase;color:#a1a1aa;vertical-align:top;white-space:nowrap;border-bottom:1px solid #27272a;">${escapeHtml(key)}</td>
+        <td style="padding:8px 0;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;color:#e4e4e7;word-break:break-word;border-bottom:1px solid #27272a;">${escapeHtml(formatted)}</td>
       </tr>`;
     })
     .join('');
 
-  return `<table style="width:100%;border-collapse:collapse;margin-top:16px;border-top:1px solid #edf0eb;">${rows}</table>`;
+  return `<table style="width:100%;border-collapse:collapse;margin-top:14px;border-top:1px solid #27272a;">${rows}</table>`;
 }
 
 /**
- * Calming, forced light-mode bento & editorial layout for digests.
+ * Unified portfolio-themed layout for digests with signature.
  */
 export function renderDigestLayout({
   eyebrow,
   title,
   subtitle = '',
   cardsHtml,
-  footer = 'relay',
+  footer = DEFAULT_SIGNATURE.footer,
+  signature = {},
+  includeSignature = true,
 }) {
-  return `<!doctype html>
-<html lang="en" style="color-scheme:light only;">
-${LIGHT_MODE_HEAD}
-  <body style="margin:0;padding:36px 16px;background:#eceee9;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Helvetica Neue',Helvetica,Arial,sans-serif;color:#141c18;-webkit-font-smoothing:antialiased;color-scheme:light only;">
-    <div style="max-width:600px;margin:0 auto;background:#fafaf7;border:1px solid #dfe3dc;border-radius:16px;overflow:hidden;box-shadow:0 2px 8px rgba(20,28,24,0.04);">
-      <!-- Editorial Masthead -->
-      <div style="padding:30px 30px 26px;text-align:center;border-bottom:1px solid #e8ece5;">
-        <div style="font-size:11px;font-weight:600;letter-spacing:0.24em;text-transform:uppercase;color:#5c6b62;margin-bottom:14px;">RELAY</div>
-        ${eyebrow ? `<div style="margin-bottom:10px;font-size:10.5px;font-weight:600;letter-spacing:0.15em;text-transform:uppercase;color:#4a7059;">${escapeHtml(eyebrow)}</div>` : ''}
-        <h1 style="margin:0;font-family:Georgia,'Times New Roman',serif;font-size:26px;font-weight:400;letter-spacing:-0.01em;line-height:1.28;color:#1c2620;">${escapeHtml(title)}</h1>
-        ${subtitle ? `<p style="margin:12px auto 0;max-width:460px;font-size:13.5px;line-height:1.55;color:#5b6961;">${escapeHtml(subtitle)}</p>` : ''}
-      </div>
-
-      <!-- Bento Sections -->
-      <div style="padding:6px 24px 26px;">
-        ${cardsHtml}
-      </div>
-
-      <!-- Calm Sage Note Band -->
-      <div style="background:#dce8dd;padding:14px 24px;text-align:center;font-size:12.5px;line-height:1.5;color:#243c2c;">
-        Curated automatically &middot; reply or review in your sheet anytime.
-      </div>
-
-      <!-- Deep Forest Footer -->
-      <div style="background:#1f3327;padding:18px 24px;text-align:center;font-size:11px;letter-spacing:0.08em;text-transform:uppercase;color:#b9cabf;">
-        ${escapeHtml(footer)}
-      </div>
-    </div>
-  </body>
-</html>`;
+  return renderLayout({
+    badge: eyebrow || 'digest',
+    title,
+    subtitle,
+    cardsHtml,
+    footer,
+    theme: THEMES.green,
+    signature,
+    includeSignature,
+  });
 }
 
 /**
- * Render a section container with crisp bento item spacing.
+ * Render a section container with crisp portfolio spacing.
  */
 export function renderDigestCard({ label, bodyHtml }) {
-  return `<div style="margin-top:22px;">
-    ${label ? `<div style="margin-bottom:10px;padding:0 4px;font-size:11px;font-weight:600;letter-spacing:0.13em;text-transform:uppercase;color:#4a7059;">${escapeHtml(label)}</div>` : ''}
+  return `<div style="margin-top:20px;">
+    ${label ? `<div style="margin-bottom:10px;padding:0 2px;font-size:11px;font-weight:600;letter-spacing:0.12em;text-transform:uppercase;color:#a1a1aa;">${escapeHtml(label)}</div>` : ''}
     <div>
       ${bodyHtml}
     </div>

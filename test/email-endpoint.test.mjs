@@ -152,3 +152,28 @@ test('GET /admin and /api/admin serve Admin UI with security headers and no leak
     assert.doesNotMatch(html, /re_super_secret_key_999/);
   }
 });
+
+test('POST /api/preview renders alert, daily_digest, and webhook with portfolio theme and signature', async () => {
+  const app = makeApp();
+  const cases = [
+    { event_type: 'alert', payload: { severity: 'warn', title: 'Alert check', message: 'Disk 85%' } },
+    { event_type: 'daily_digest', payload: { title: 'Daily', items: [{ title: 'Item 1', url: 'https://example.com' }] } },
+    { event_type: 'custom_hook', payload: { title: 'Deploy', message: 'Done' } },
+  ];
+
+  for (const payload of cases) {
+    const res = await app.request('http://localhost/api/preview', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-relay-secret': 'test-secret-123',
+      },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.match(data.html, /Adithya Krishnan/);
+    assert.match(data.html, /hello@adithyakrishnan\.com/);
+    assert.match(data.html, /#0a0a0a/);
+  }
+});

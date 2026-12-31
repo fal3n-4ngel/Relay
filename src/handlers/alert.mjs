@@ -43,7 +43,7 @@ export function handleAlert(eventType, payload = {}) {
 
   const cardHtml = renderCard({
     pill: `${severity} · ${source}`,
-    bodyHtml: `<p style="margin:0;white-space:pre-wrap;color:#1f2328;">${escapeHtml(message)}</p>${renderMetaTable(payload.meta)}${buttonHtml}`,
+    bodyHtml: `<p style="margin:0;white-space:pre-wrap;color:#e4e4e7;">${escapeHtml(message)}</p>${renderMetaTable(payload.meta)}${buttonHtml}`,
     theme,
   });
 

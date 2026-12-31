@@ -64,7 +64,7 @@ function dedupeItems(items) {
 function renderItems(rawItems) {
   const items = dedupeItems(rawItems);
   if (items.length === 0) {
-    return '<p style="margin:0;color:#788279;">Nothing to report today.</p>';
+    return '<p style="margin:0;color:#a1a1aa;">Nothing to report today.</p>';
   }
 
   return items
@@ -72,25 +72,25 @@ function renderItems(rawItems) {
       const itemTitle = escapeHtml(item.title || 'Update');
       const safeUrl = sanitizeUrl(item.url);
       const linked = safeUrl
-        ? `<a href="${escapeHtml(safeUrl)}" style="color:#141c18;text-decoration:none;font-weight:600;">${itemTitle}</a>`
-        : `<span style="font-weight:600;color:#141c18;">${itemTitle}</span>`;
+        ? `<a href="${escapeHtml(safeUrl)}" style="color:#ffffff;text-decoration:none;font-weight:600;">${itemTitle}</a>`
+        : `<span style="font-weight:600;color:#ffffff;">${itemTitle}</span>`;
       const badge = item.badge
-        ? `<span style="display:inline-block;padding:3px 10px;font-size:11px;font-weight:600;border-radius:999px;background:${item.ok === false ? '#f9ebeb' : '#e8f0e9'};color:${item.ok === false ? '#8a2e2e' : '#234a35'};white-space:nowrap;">${escapeHtml(item.badge)}</span>`
+        ? `<span style="display:inline-block;padding:3px 10px;font-size:11px;font-weight:600;border-radius:999px;background:${item.ok === false ? '#2a1414' : '#18181b'};border:1px solid ${item.ok === false ? '#5c2323' : '#27272a'};color:${item.ok === false ? '#fca5a5' : '#e4e4e7'};white-space:nowrap;">${escapeHtml(item.badge)}</span>`
         : '';
       const metaPills = [item.level, item.match, item.posted]
         .filter(Boolean)
         .map(
           (val) =>
-            `<span style="display:inline-block;margin-right:6px;margin-top:6px;padding:2px 8px;font-size:11px;font-weight:500;border-radius:6px;background:#f3f5f2;color:#4b574f;border:1px solid #e4e8e2;">${escapeHtml(val)}</span>`
+            `<span style="display:inline-block;margin-right:6px;margin-top:6px;padding:2px 8px;font-size:11px;font-weight:500;border-radius:6px;background:#18181b;color:#d4d4d8;border:1px solid #27272a;">${escapeHtml(val)}</span>`
         )
         .join('');
       const body = item.body
-        ? `<div style="color:#5b6961;font-size:13px;line-height:1.55;margin-top:6px;">${escapeHtml(item.body)}</div>`
+        ? `<div style="color:#d4d4d8;font-size:13px;line-height:1.55;margin-top:6px;">${escapeHtml(item.body)}</div>`
         : '';
       const applyLink = safeUrl
-        ? `<div style="margin-top:8px;"><a href="${escapeHtml(safeUrl)}" style="font-size:12px;font-weight:600;color:#234a35;text-decoration:none;">Open link &rarr;</a></div>`
+        ? `<div style="margin-top:8px;"><a href="${escapeHtml(safeUrl)}" style="font-size:12px;font-weight:600;color:#ffffff;text-decoration:none;">Open link &rarr;</a></div>`
         : '';
-      return `<div style="background:#ffffff;border:1px solid #e6eae4;border-radius:12px;padding:15px 18px;margin-bottom:10px;box-shadow:0 1px 2px rgba(20,28,24,0.025);">
+      return `<div style="background:#111113;border:1px solid #27272a;border-radius:8px;padding:15px 18px;margin-bottom:10px;">
         <table style="width:100%;border-collapse:collapse;">
           <tr>
             <td style="vertical-align:top;font-size:14.5px;line-height:1.4;">${linked}</td>
@@ -144,7 +144,7 @@ export function handleDigest(eventType, payload = {}) {
     cardsHtml = renderDigestCard({
       label: 'Summary',
       jpLabel: '概要',
-      bodyHtml: `<p style="margin:0;white-space:pre-wrap;color:#222723;">${escapeHtml(message)}</p>${topCta}`,
+      bodyHtml: `<p style="margin:0;white-space:pre-wrap;color:#e4e4e7;">${escapeHtml(message)}</p>${topCta}`,
     });
   } else {
     cardsHtml = renderDigestCard({

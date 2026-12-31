@@ -440,16 +440,15 @@ export function renderAdminPage() {
             <label for="batchPayload">Events JSON Array</label>
             <textarea id="batchPayload" class="mono" style="min-height:220px;">[
   {
-    "type": "alert",
-    "severity": "info",
-    "source": "relay-admin",
-    "title": "Batch check",
-    "message": "Triggered from /admin"
+    "event_type": "alert",
+    "payload": {
+      "severity": "info",
+      "source": "relay-admin",
+      "title": "Batch check",
+      "message": "Triggered from /admin"
+    }
   }
 ]</textarea>
-          </div>
-          <div class="checks">
-            <label><input id="batchDryRun" type="checkbox" checked /> Dry run</label>
           </div>
           <div class="actions">
             <button class="btn primary" id="sendBatchBtn" type="submit">Send Batch</button>
@@ -540,7 +539,10 @@ export function renderAdminPage() {
         setStatus('Verifying…');
         const res = await api('/api/preview', {
           method: 'POST',
-          body: JSON.stringify({ type: 'alert', severity: 'info', source: 'relay-admin', title: 'Auth check', message: 'Secret verified.' }),
+          body: JSON.stringify({
+            event_type: 'alert',
+            payload: { severity: 'info', source: 'relay-admin', title: 'Auth check', message: 'Secret verified.' },
+          }),
         });
         if (res.ok) {
           setStatus('Authenticated', 'ok');
@@ -621,7 +623,7 @@ export function renderAdminPage() {
       });
 
       function buildEventPayload() {
-        const type = document.getElementById('eventType').value;
+        const eventType = document.getElementById('eventType').value;
         const source = document.getElementById('eventSource').value.trim() || 'relay-admin';
         const severity = document.getElementById('eventSeverity').value;
         const title = document.getElementById('eventTitle').value.trim();
@@ -630,18 +632,18 @@ export function renderAdminPage() {
         let extra = {};
         if (extraRaw) extra = JSON.parse(extraRaw);
 
-        const payload = Object.assign({ type, source, title }, extra);
-        if (type === 'alert') {
+        const payload = Object.assign({ source, title }, extra);
+        if (eventType === 'alert') {
           payload.severity = severity;
           if (body) payload.message = body;
-        } else if (type === 'daily_digest') {
+        } else if (eventType === 'daily_digest') {
           if (body) {
             try { payload.items = JSON.parse(body); } catch (_) { payload.items = body.split(/\\n/).filter(Boolean); }
           }
         } else if (body) {
           payload.message = body;
         }
-        return payload;
+        return { event_type: eventType, payload };
       }
 
       document.getElementById('previewEventBtn').addEventListener('click', async () => {
@@ -677,9 +679,8 @@ export function renderAdminPage() {
         e.preventDefault();
         try {
           const events = JSON.parse(document.getElementById('batchPayload').value);
-          const dryRun = document.getElementById('batchDryRun').checked;
           setStatus('Sending batch…');
-          const res = await api('/api/events/batch', { method: 'POST', body: JSON.stringify({ events, dryRun }) });
+          const res = await api('/api/events/batch', { method: 'POST', body: JSON.stringify({ events }) });
           setStatus(res.ok ? 'Batch complete' : 'Error ' + res.status, res.ok ? 'ok' : 'err');
           showResult(res.status, res.data);
         } catch (err) {

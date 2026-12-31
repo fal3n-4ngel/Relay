@@ -19,10 +19,21 @@ Import `fal3n-4ngel/relay` into Vercel (framework preset: **Other** / zero-confi
 
 ### HTTP Endpoints
 
+- `GET /admin` (or `GET /api/admin`) — Admin Console UI for composing signed emails, previewing templates, and dispatching events
 - `GET /health` — health check and non-sensitive config readiness flags
+- `POST /email` — send a custom portfolio-themed email with signature (`dark` or `light` appearance, `dryRun` preview supported)
 - `POST /events` — process a single event and send email via Resend
 - `POST /events/batch` — process up to 25 events in one request (`{ "events": [...] }`)
 - `POST /preview` — render an event to `{ subject, html, text, tags }` without sending email
+
+### Accessing the Admin UI
+
+1. Open `https://your-relay.vercel.app/admin` (or `http://localhost:3000/admin` when running locally with `npx vercel dev`).
+2. Enter your `RELAY_SECRET` in the top bar (stored only in your browser's `sessionStorage`, never in server HTML) and click **Verify Secret**.
+3. Use the tabs to:
+   - **Signed Email**: compose, live-preview (in a `sandbox=""` iframe), and send emails via `/api/email`
+   - **Dispatch Event**: preview or send `alert`, `daily_digest`, and `webhook` events via `/api/preview` and `/api/events`
+   - **Batch Events**: send multiple events via `/api/events/batch`
 
 ### Test the HTTP Endpoint
 
