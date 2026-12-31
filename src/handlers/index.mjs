@@ -16,8 +16,8 @@ const HANDLERS = {
  * Resolve an event_type to its handler, falling back to the generic webhook handler.
  * Returns null if the handler explicitly opts out of sending an email.
  */
-export function routeEvent(eventType, payload) {
+export function routeEvent(eventType, payload, env = process.env) {
   const normalized = String(eventType || 'webhook').trim().toLowerCase();
   const handler = HANDLERS[normalized] || handleWebhook;
-  return handler(normalized, payload);
+  return handler(normalized, payload, env);
 }

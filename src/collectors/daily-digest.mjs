@@ -1,9 +1,6 @@
 import { pathToFileURL } from 'node:url';
 import { checkAllSites } from './sites.mjs';
 
-const WEATHER_URL =
-  'https://api.open-meteo.com/v1/forecast?latitude=8.5241&longitude=76.9366&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FKolkata&forecast_days=1';
-
 const WMO_CODES = {
   0: 'Clear sky',
   1: 'Mainly clear',
@@ -25,9 +22,17 @@ const WMO_CODES = {
   99: 'Heavy thunderstorm with hail',
 };
 
-async function fetchWeather() {
+async function fetchWeather(env = process.env) {
+  const lat = env.RELAY_WEATHER_LAT;
+  const lon = env.RELAY_WEATHER_LON;
+  if (!lat || !lon) return null;
+
+  const tz = encodeURIComponent(env.RELAY_WEATHER_TZ || 'UTC');
+  const label = env.RELAY_WEATHER_LABEL || `${lat}, ${lon}`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=${tz}&forecast_days=1`;
+
   try {
-    const res = await fetch(WEATHER_URL, { signal: AbortSignal.timeout(10_000) });
+    const res = await fetch(url, { signal: AbortSignal.timeout(10_000) });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     const d = data.daily;
@@ -38,10 +43,10 @@ async function fetchWeather() {
     const rain = d.precipitation_probability_max?.[0] ?? 0;
 
     return {
-      summaryLine: `Thiruvananthapuram: ${condition}, ${min}°–${max}°C · Rain ${rain}%`,
+      summaryLine: `${label}: ${condition}, ${min}°–${max}°C · Rain ${rain}%`,
       items: [
         {
-          title: `Thiruvananthapuram, Kerala — ${condition}`,
+          title: `${label} — ${condition}`,
           badge: `${min}°–${max}°C`,
           body: `Rain probability: ${rain}%${rain >= 50 ? ' (Carry an umbrella)' : ''}`,
         },
@@ -50,7 +55,7 @@ async function fetchWeather() {
   } catch (err) {
     return {
       summaryLine: 'Weather unavailable',
-      items: [{ title: 'Thiruvananthapuram, Kerala', badge: 'ERROR', ok: false, body: err.message }],
+      items: [{ title: label, badge: 'ERROR', ok: false, body: err.message }],
     };
   }
 }
@@ -93,31 +98,27 @@ export async function buildDailyDigest() {
   ]);
 
   const downCount = sites.filter((s) => !s.ok).length;
-  const uptimeSummary = downCount === 0
-    ? `All ${sites.length} sites up`
-    : `${downCount}/${sites.length} sites down`;
+  const uptimeSummary =
+    sites.length === 0
+      ? 'No sites configured'
+      : downCount === 0
+        ? `All ${sites.length} sites up`
+        : `${downCount}/${sites.length} sites down`;
+
+  const sections = [];
+  if (sites.length > 0) {
+    sections.push({ title: 'Sites & Uptime', jpLabel: '稼働状況', items: sites });
+  }
+  if (weather) {
+    sections.push({ title: 'Weather & Rain', jpLabel: '天気', items: weather.items });
+  }
+  sections.push({ title: 'Hacker News Top 5', jpLabel: '技術記事', items: hnItems });
 
   return {
     date,
     title: `Morning Briefing — ${date}`,
-    summary: `${uptimeSummary} · ${weather.summaryLine}`,
-    sections: [
-      {
-        title: 'Sites & Uptime',
-        jpLabel: '稼働状況',
-        items: sites,
-      },
-      {
-        title: 'Weather & Rain',
-        jpLabel: '天気',
-        items: weather.items,
-      },
-      {
-        title: 'Hacker News Top 5',
-        jpLabel: '技術記事',
-        items: hnItems,
-      },
-    ],
+    summary: weather ? `${uptimeSummary} · ${weather.summaryLine}` : uptimeSummary,
+    sections,
   };
 }
 

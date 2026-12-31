@@ -104,7 +104,7 @@ export function renderLayout({
   title,
   subtitle = '',
   cardsHtml,
-  footer = DEFAULT_SIGNATURE.footer,
+  footer = '',
   theme = THEMES.green,
   signature = {},
   includeSignature = true,
@@ -112,7 +112,8 @@ export function renderLayout({
   const safeBadge = stripControlChars(badge);
   const safeTitle = stripControlChars(title);
   const safeSubtitle = stripControlChars(subtitle);
-  const safeFooter = stripControlChars(footer || DEFAULT_SIGNATURE.footer);
+  const resolvedFooter = footer || signature?.footer || DEFAULT_SIGNATURE.footer;
+  const safeFooter = stripControlChars(resolvedFooter);
   const sigName = normalizeSignature(signature).name;
 
   return `<!doctype html>
@@ -181,7 +182,7 @@ export function renderDigestLayout({
   title,
   subtitle = '',
   cardsHtml,
-  footer = DEFAULT_SIGNATURE.footer,
+  footer = '',
   signature = {},
   includeSignature = true,
 }) {
@@ -210,15 +211,33 @@ export function renderDigestCard({ label, bodyHtml }) {
 }
 
 export const DEFAULT_SIGNATURE = Object.freeze({
-  name: 'Adithya Krishnan',
-  role: 'Software Engineer · Open Source',
-  email: 'hello@adithyakrishnan.com',
-  websiteLabel: 'adithyakrishnan.com',
-  websiteUrl: 'https://www.adithyakrishnan.com',
-  githubUrl: 'https://github.com/fal3n-4ngel',
-  linkedinUrl: 'https://www.linkedin.com/in/fal3n-4ngel/',
-  footer: 'kerala, india • adithyakrishnan.com',
+  name: 'relay',
+  role: 'Automated Notifications',
+  email: '',
+  websiteLabel: '',
+  websiteUrl: '',
+  githubUrl: '',
+  linkedinUrl: '',
+  footer: 'relay',
 });
+
+/**
+ * Resolve optional signature settings from environment variables so no personal
+ * details are hardcoded in the public repository.
+ */
+export function getSignatureFromEnv(env = process.env) {
+  const source = env && typeof env === 'object' ? env : {};
+  return {
+    ...(source.RELAY_SIG_NAME ? { name: source.RELAY_SIG_NAME } : {}),
+    ...(source.RELAY_SIG_ROLE !== undefined ? { role: source.RELAY_SIG_ROLE } : {}),
+    ...(source.RELAY_SIG_EMAIL ? { email: source.RELAY_SIG_EMAIL } : {}),
+    ...(source.RELAY_SIG_WEBSITE_LABEL ? { websiteLabel: source.RELAY_SIG_WEBSITE_LABEL } : {}),
+    ...(source.RELAY_SIG_WEBSITE_URL ? { websiteUrl: source.RELAY_SIG_WEBSITE_URL } : {}),
+    ...(source.RELAY_SIG_GITHUB_URL ? { githubUrl: source.RELAY_SIG_GITHUB_URL } : {}),
+    ...(source.RELAY_SIG_LINKEDIN_URL ? { linkedinUrl: source.RELAY_SIG_LINKEDIN_URL } : {}),
+    ...(source.RELAY_SIG_FOOTER ? { footer: source.RELAY_SIG_FOOTER } : {}),
+  };
+}
 
 /**
  * Strip ASCII control characters (and optionally newlines/tabs) plus bidi overrides
@@ -277,6 +296,14 @@ export function renderSignature(signature = {}, { appearance = 'dark' } = {}) {
     );
   }
 
+  const contactLine =
+    mailHref || links.length > 0
+      ? `<div style="font-size:11.5px;color:${linkColor};margin-top:7px;line-height:1.5;">
+                ${mailHref ? `<a href="${escapeHtml(mailHref)}" style="color:${emailColor};text-decoration:none;">${escapeHtml(sig.email)}</a>${links.length > 0 ? '<br />' : ''}` : ''}
+                ${links.join(`<span style="color:${dotColor};"> &middot; </span>`)}
+              </div>`
+      : '';
+
   return `<table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:24px;border-top:1px solid ${borderTop};">
     <tr>
       <td style="padding-top:16px;">
@@ -286,10 +313,7 @@ export function renderSignature(signature = {}, { appearance = 'dark' } = {}) {
             <td style="padding-left:12px;">
               <div style="font-size:13.5px;font-weight:600;color:${nameColor};letter-spacing:-0.01em;line-height:1.3;">${escapeHtml(sig.name)}</div>
               ${sig.role ? `<div style="font-size:11.5px;color:${roleColor};font-weight:400;margin-top:2px;line-height:1.35;">${escapeHtml(sig.role)}</div>` : ''}
-              <div style="font-size:11.5px;color:${linkColor};margin-top:7px;line-height:1.5;">
-                ${mailHref ? `<a href="${escapeHtml(mailHref)}" style="color:${emailColor};text-decoration:none;">${escapeHtml(sig.email)}</a><br />` : ''}
-                ${links.join(`<span style="color:${dotColor};"> &middot; </span>`)}
-              </div>
+              ${contactLine}
             </td>
           </tr>
         </table>
@@ -313,7 +337,7 @@ export function renderSignatureText(signature = {}) {
 }
 
 /**
- * Render a clean, safe common email template with Adithya Krishnan's signature.
+ * Render a clean, safe common email template with configurable signature.
  * All dynamic text is control-char stripped and HTML-escaped; all URLs are protocol-validated.
  */
 export function renderCommonEmail({
@@ -329,7 +353,7 @@ export function renderCommonEmail({
   ctaUrl = '',
   includeSignature = true,
   signature = {},
-  footer = DEFAULT_SIGNATURE.footer,
+  footer = '',
   appearance = 'dark',
 } = {}) {
   const isLight = appearance === 'light';
@@ -381,7 +405,7 @@ export function renderCommonEmail({
   const safePreheader = stripControlChars(preheader);
   const safeGreeting = stripControlChars(greeting);
   const safeTitle = stripControlChars(title);
-  const safeFooter = stripControlChars(footer);
+  const safeFooter = stripControlChars(footer || signature?.footer || DEFAULT_SIGNATURE.footer);
   const safeCtaLabel = stripControlChars(ctaLabel);
   const safeCtaUrl = sanitizeUrl(ctaUrl);
 

@@ -26,7 +26,7 @@ export async function processEvent({
   env = process.env,
 }) {
   const safePayload = payload && typeof payload === 'object' && !Array.isArray(payload) ? payload : {};
-  const email = routeEvent(eventType, safePayload);
+  const email = routeEvent(eventType, safePayload, env);
   if (!email) {
     console.log(`Event "${eventType}" handled with no email to send.`);
     return { skipped: true };

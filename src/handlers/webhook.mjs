@@ -1,5 +1,6 @@
 import {
   escapeHtml,
+  getSignatureFromEnv,
   renderButton,
   renderCard,
   renderLayout,
@@ -11,7 +12,7 @@ import {
  * Fallback handler for any custom external app event (e.g. `user_signup`, `payment_received`, `deploy`).
  * Renders the event type, optional message, and all payload fields cleanly.
  */
-export function handleWebhook(eventType, payload = {}) {
+export function handleWebhook(eventType, payload = {}, env = process.env) {
   const source = payload.source || 'external';
   const title = payload.subject || payload.title || `Event: ${eventType}`;
   const message = payload.message || '';
@@ -29,12 +30,14 @@ export function handleWebhook(eventType, payload = {}) {
     theme: THEMES.green,
   });
 
+  const signature = getSignatureFromEnv(env);
   const html = renderLayout({
     badge: `${eventType} · ${source}`,
     title,
     cardsHtml: cardHtml,
-    footer: `relay · ${eventType} · ${new Date().toISOString()}`,
+    footer: signature.footer || `relay · ${eventType} · ${new Date().toISOString()}`,
     theme: THEMES.green,
+    signature,
   });
 
   const text = `${title}\n\n${message ? `${message}\n\n` : ''}${Object.keys(rest).length ? JSON.stringify(rest, null, 2) : ''}`.trim();

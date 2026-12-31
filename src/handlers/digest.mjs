@@ -1,5 +1,6 @@
 import {
   escapeHtml,
+  getSignatureFromEnv,
   renderButton,
   renderDigestCard,
   renderDigestLayout,
@@ -109,7 +110,7 @@ function renderItems(rawItems) {
  * Handler for `daily_digest` (or `digest`) events.
  * Uses a calming, minimal, airy Japanese-inspired editorial layout.
  */
-export function handleDigest(eventType, payload = {}) {
+export function handleDigest(eventType, payload = {}, env = process.env) {
   const date = payload.date || new Date().toISOString().slice(0, 10);
   const title = payload.title || `Daily Digest — ${date}`;
   const rawSections = parseMaybeJson(payload.sections);
@@ -162,12 +163,14 @@ export function handleDigest(eventType, payload = {}) {
         ? `WEEKLY DIGEST · ${date}`
         : `DAILY DIGEST · ${date}`);
 
+  const signature = getSignatureFromEnv(env);
   const html = renderDigestLayout({
     eyebrow,
     title,
     subtitle: payload.summary || '',
     cardsHtml,
-    footer: `relay · ${eventType} · ${new Date().toISOString()}`,
+    footer: signature.footer || `relay · ${eventType} · ${new Date().toISOString()}`,
+    signature,
   });
 
   const sectionsText = sections

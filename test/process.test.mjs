@@ -41,12 +41,12 @@ test('routeEvent maps alert, daily_digest, and unknown webhook events', () => {
       {
         title: 'Sites & Uptime',
         jpLabel: '稼働状況',
-        items: [{ title: 'adithyakrishnan.com', badge: '200 · 80ms', ok: true }],
+        items: [{ title: 'example.com', badge: '200 · 80ms', ok: true }],
       },
     ],
   });
   assert.match(sectionedDigest.html, /Sites &amp; Uptime/);
-  assert.match(sectionedDigest.html, /adithyakrishnan\.com/);
+  assert.match(sectionedDigest.html, /example\.com/);
 
   const sheetDigest = routeEvent('daily_digest', {
     title: 'SDE 2 Job Digest',
@@ -203,7 +203,7 @@ test('site-check collector surfaces SSL warnings and respects RELAY_SITES', () =
     getConfiguredSites({ RELAY_SITES: ' https://a.com , https://b.com ' }),
     ['https://a.com', 'https://b.com']
   );
-  assert.ok(getConfiguredSites({}).length >= 1);
+  assert.deepEqual(getConfiguredSites({}), []);
 
   const warningPayload = formatSiteCheckPayload([
     { title: 'a.com', ok: true, sslWarning: true, badge: '200 · 50ms', body: 'Operational · SSL expires in 7d' },

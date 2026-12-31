@@ -1,5 +1,6 @@
 import {
   escapeHtml,
+  getSignatureFromEnv,
   renderButton,
   renderCard,
   renderLayout,
@@ -32,7 +33,7 @@ function formatMetaText(meta) {
  * Handler for `alert` (or `error`, `uptime_down`) events.
  * Expected payload: { title, message, severity?, source?, url?, meta? }
  */
-export function handleAlert(eventType, payload = {}) {
+export function handleAlert(eventType, payload = {}, env = process.env) {
   const severity = String(payload.severity || (eventType === 'error' ? 'critical' : 'info')).toUpperCase();
   const source = payload.source || 'relay';
   const title = payload.title || `Alert from ${source}`;
@@ -47,12 +48,14 @@ export function handleAlert(eventType, payload = {}) {
     theme,
   });
 
+  const signature = getSignatureFromEnv(env);
   const html = renderLayout({
     badge: `${severity} · ${source}`,
     title,
     cardsHtml: cardHtml,
-    footer: `relay · ${eventType} · ${new Date().toISOString()}`,
+    footer: signature.footer || `relay · ${eventType} · ${new Date().toISOString()}`,
     theme,
+    signature,
   });
 
   const metaText = formatMetaText(payload.meta);

@@ -1,13 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.mjs';
-import { renderCommonEmail, renderPortfolioEmail } from '../src/templates.mjs';
+import { getSignatureFromEnv, renderCommonEmail, renderPortfolioEmail } from '../src/templates.mjs';
 
 function makeApp(extraEnv = {}) {
   return createApp(() => ({
     RELAY_SECRET: 'test-secret-123',
-    RESEND_FROM: 'Adithya Krishnan <hello@adithyakrishnan.com>',
-    RESEND_TO: 'hello@adithyakrishnan.com',
+    RESEND_FROM: 'Relay <noreply@example.com>',
+    RESEND_TO: 'recipient@example.com',
+    RELAY_SIG_NAME: 'Sender Name',
+    RELAY_SIG_ROLE: 'Software Engineer',
+    RELAY_SIG_EMAIL: 'sender@example.com',
+    RELAY_SIG_WEBSITE_LABEL: 'example.com',
+    RELAY_SIG_WEBSITE_URL: 'https://example.com',
+    RELAY_SIG_FOOTER: 'example.com',
     ...extraEnv,
   }));
 }
@@ -20,12 +26,17 @@ test('renderPortfolioEmail escapes HTML and strips unsafe CTA URLs', () => {
     bullets: ['Item <img src=x>'],
     ctaLabel: 'Click',
     ctaUrl: 'javascript:alert(1)',
+    signature: {
+      name: 'Sender Name',
+      email: 'sender@example.com',
+      websiteUrl: 'https://example.com',
+    },
   });
 
   assert.doesNotMatch(html, /<script>/);
   assert.match(html, /&lt;b&gt;World&lt;\/b&gt;/);
   assert.doesNotMatch(html, /javascript:/);
-  assert.match(html, /hello@adithyakrishnan\.com/);
+  assert.match(html, /sender@example\.com/);
   assert.match(text, /Hello <b>World<\/b>/);
 });
 
@@ -64,8 +75,8 @@ test('POST /api/email rejects unauthorized, CRLF injection, and missing paragrap
   assert.equal(noBody.status, 400);
 });
 
-test('POST /api/email dryRun returns rendered portfolio HTML and enforces allowlist', async () => {
-  const app = makeApp({ RELAY_ALLOWED_RECIPIENTS: 'hello@adithyakrishnan.com' });
+test('POST /api/email dryRun returns rendered HTML with env signature and enforces allowlist', async () => {
+  const app = makeApp({ RELAY_ALLOWED_RECIPIENTS: 'recipient@example.com' });
 
   const blocked = await app.request('http://localhost/api/email', {
     method: 'POST',
@@ -89,13 +100,13 @@ test('POST /api/email dryRun returns rendered portfolio HTML and enforces allowl
       'x-relay-secret': 'test-secret-123',
     },
     body: JSON.stringify({
-      to: 'hello@adithyakrishnan.com',
-      subject: 'Portfolio test',
+      to: 'recipient@example.com',
+      subject: 'Relay test',
       title: 'Test email',
       paragraphs: ['This is a test.'],
-      codeBlock: 'Copyright (c) 2026 fal3n-4ngel\nLicense: MIT',
+      codeBlock: 'License: MIT',
       ctaLabel: 'visit site',
-      ctaUrl: 'https://www.adithyakrishnan.com',
+      ctaUrl: 'https://example.com',
       dryRun: true,
     }),
   });
@@ -104,11 +115,16 @@ test('POST /api/email dryRun returns rendered portfolio HTML and enforces allowl
   assert.equal(data.ok, true);
   assert.equal(data.dryRun, true);
   assert.equal(data.id, 'dry-run');
-  assert.match(data.html, /Adithya Krishnan/);
-  assert.match(data.html, /https:\/\/www\.adithyakrishnan\.com/);
+  assert.match(data.html, /Sender Name/);
+  assert.match(data.html, /https:\/\/example\.com/);
 });
 
-test('renderCommonEmail supports light theme, meta rows, bidi/control stripping, and optional signature', () => {
+test('renderCommonEmail supports light theme, meta rows, bidi/control stripping, and env signature', () => {
+  const sig = getSignatureFromEnv({
+    RELAY_SIG_NAME: 'Ada Lovelace',
+    RELAY_SIG_ROLE: 'Mathematician',
+    RELAY_SIG_EMAIL: 'ada@example.com',
+  });
   const { html, text } = renderCommonEmail({
     badge: 'release\u202E',
     preheader: 'Release notes',
@@ -117,6 +133,7 @@ test('renderCommonEmail supports light theme, meta rows, bidi/control stripping,
     paragraphs: ['Line one\nLine two'],
     meta: [{ label: 'Repo', value: 'relay<script>' }],
     appearance: 'light',
+    signature: sig,
     includeSignature: true,
   });
 
@@ -125,35 +142,18 @@ test('renderCommonEmail supports light theme, meta rows, bidi/control stripping,
   assert.match(html, /Line one<br \/>Line two/);
   assert.match(html, /relay&lt;script&gt;/);
   assert.doesNotMatch(html, /\u202E|\u0007/);
-  assert.match(html, /Adithya Krishnan/);
-  assert.match(text, /Software Engineer · Open Source/);
+  assert.match(html, /Ada Lovelace/);
+  assert.match(text, /Mathematician/);
 
   const noSig = renderCommonEmail({
     title: 'Plain',
     paragraphs: ['Only body'],
     includeSignature: false,
   });
-  assert.doesNotMatch(noSig.text, /Software Engineer/);
+  assert.doesNotMatch(noSig.text, /Automated Notifications/);
 });
 
-test('GET /admin and /api/admin serve Admin UI with security headers and no leaked secrets', async () => {
-  const app = makeApp({ RESEND_API_KEY: 're_super_secret_key_999' });
-
-  for (const path of ['/admin', '/api/admin']) {
-    const res = await app.request(`http://localhost${path}`);
-    assert.equal(res.status, 200);
-    assert.equal(res.headers.get('cache-control'), 'no-store');
-    assert.equal(res.headers.get('x-frame-options'), 'DENY');
-    assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
-    const html = await res.text();
-    assert.match(html, /relay admin/);
-    assert.match(html, /sandbox=""/);
-    assert.doesNotMatch(html, /test-secret-123/);
-    assert.doesNotMatch(html, /re_super_secret_key_999/);
-  }
-});
-
-test('POST /api/preview renders alert, daily_digest, and webhook with portfolio theme and signature', async () => {
+test('POST /api/preview renders alert, daily_digest, and webhook with unified theme and env signature', async () => {
   const app = makeApp();
   const cases = [
     { event_type: 'alert', payload: { severity: 'warn', title: 'Alert check', message: 'Disk 85%' } },
@@ -172,8 +172,8 @@ test('POST /api/preview renders alert, daily_digest, and webhook with portfolio 
     });
     assert.equal(res.status, 200);
     const data = await res.json();
-    assert.match(data.html, /Adithya Krishnan/);
-    assert.match(data.html, /hello@adithyakrishnan\.com/);
+    assert.match(data.html, /Sender Name/);
+    assert.match(data.html, /sender@example\.com/);
     assert.match(data.html, /#0a0a0a/);
   }
 });

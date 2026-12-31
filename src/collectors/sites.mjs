@@ -1,10 +1,6 @@
 import tls from 'node:tls';
 
-export const SITES = [
-  'https://adithyakrishnan.com',
-  'https://continuum-home.vercel.app',
-  'https://monolith.adithyakrishnan.com',
-];
+export const SITES = [];
 
 const SSL_WARNING_DAYS = 14;
 

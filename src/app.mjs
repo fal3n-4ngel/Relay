@@ -3,8 +3,7 @@ import { Hono } from 'hono';
 import { processEvent, parsePayload } from './process.mjs';
 import { routeEvent } from './handlers/index.mjs';
 import { sendEmail } from './resend.mjs';
-import { renderCommonEmail } from './templates.mjs';
-import { renderAdminPage } from './admin-ui.mjs';
+import { getSignatureFromEnv, renderCommonEmail } from './templates.mjs';
 
 const MAX_BATCH_SIZE = 25;
 const EMAIL_REGEX = /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']+$/;
@@ -148,7 +147,7 @@ export function createApp(getEnv = () => process.env) {
       return c.json({ ok: false, error: parsed.error }, 400);
     }
 
-    const email = routeEvent(parsed.eventType, parsed.payload);
+    const email = routeEvent(parsed.eventType, parsed.payload, auth.env);
     if (!email) {
       return c.json({ ok: true, event_type: parsed.eventType, skipped: true });
     }
@@ -255,6 +254,7 @@ export function createApp(getEnv = () => process.env) {
       return c.json({ ok: false, error: 'Hourly custom email rate limit exceeded' }, 429);
     }
 
+    const signature = getSignatureFromEnv(env);
     const { html, text } = renderCommonEmail({
       badge: typeof body?.badge === 'string' ? body.badge.trim().slice(0, 32) : 'note',
       preheader: typeof body?.preheader === 'string' ? body.preheader.trim().slice(0, 160) : '',
@@ -267,15 +267,16 @@ export function createApp(getEnv = () => process.env) {
       ctaLabel: typeof body?.ctaLabel === 'string' ? body.ctaLabel.trim().slice(0, 60) : '',
       ctaUrl: typeof body?.ctaUrl === 'string' ? body.ctaUrl.trim() : '',
       includeSignature: body?.includeSignature !== false,
+      signature,
       appearance: body?.appearance === 'light' ? 'light' : 'dark',
     });
 
     try {
       const result = await sendEmail({
         apiKey: env.RESEND_API_KEY,
-        from: env.RESEND_FROM || 'Adithya Krishnan <hello@adithyakrishnan.com>',
+        from: env.RESEND_FROM || 'relay <noreply@example.com>',
         to,
-        replyTo: replyTo ? replyTo.trim() : 'hello@adithyakrishnan.com',
+        replyTo: replyTo ? replyTo.trim() : env.RESEND_REPLY_TO || undefined,
         subject: rawSubject,
         html,
         text,
@@ -296,20 +297,6 @@ export function createApp(getEnv = () => process.env) {
     }
   };
 
-  const adminHandler = (c) => {
-    c.header('Cache-Control', 'no-store');
-    c.header('X-Content-Type-Options', 'nosniff');
-    c.header('X-Frame-Options', 'DENY');
-    c.header('Referrer-Policy', 'no-referrer');
-    c.header(
-      'Content-Security-Policy',
-      "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; frame-src 'self';"
-    );
-    return c.html(renderAdminPage());
-  };
-
-  app.get('/admin', adminHandler);
-  app.get('/api/admin', adminHandler);
   app.post('/events', eventHandler);
   app.post('/api/events', eventHandler);
   app.post('/events/batch', batchHandler);
