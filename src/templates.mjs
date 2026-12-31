@@ -267,16 +267,15 @@ function normalizeSignature(signature = {}) {
 /**
  * Render the HTML email signature block with protocol-validated links and escaped text.
  */
-export function renderSignature(signature = {}, { appearance = 'dark' } = {}) {
+export function renderSignature(signature = {}) {
   const sig = normalizeSignature(signature);
-  const isLight = appearance === 'light';
-  const borderTop = isLight ? '#e4e4e7' : '#27272a';
-  const accentBar = isLight ? '#18181b' : '#ffffff';
-  const nameColor = isLight ? '#18181b' : '#ffffff';
-  const roleColor = isLight ? '#52525b' : '#a1a1aa';
-  const emailColor = isLight ? '#27272a' : '#e4e4e7';
-  const linkColor = isLight ? '#52525b' : '#a1a1aa';
-  const dotColor = isLight ? '#d4d4d8' : '#3f3f46';
+  const borderTop = '#27272a';
+  const accentBar = '#ffffff';
+  const nameColor = '#ffffff';
+  const roleColor = '#a1a1aa';
+  const emailColor = '#e4e4e7';
+  const linkColor = '#a1a1aa';
+  const dotColor = '#3f3f46';
 
   const mailHref = sig.email ? sanitizeUrl(`mailto:${sig.email}`) : '';
   const links = [];
@@ -354,52 +353,28 @@ export function renderCommonEmail({
   includeSignature = true,
   signature = {},
   footer = '',
-  appearance = 'dark',
 } = {}) {
-  const isLight = appearance === 'light';
-  const palette = isLight
-    ? {
-        bodyBg: '#f5f4f0',
-        cardBg: '#ffffff',
-        cardBorder: '#e4e4e7',
-        divider: '#f1f1ef',
-        headerText: '#18181b',
-        badgeBg: '#f4f4f5',
-        badgeBorder: '#e4e4e7',
-        badgeText: '#52525b',
-        titleText: '#18181b',
-        bodyText: '#3f3f46',
-        mutedText: '#71717a',
-        codeBg: '#fafaf9',
-        codeBorder: '#e4e4e7',
-        codeText: '#27272a',
-        ctaBg: '#18181b',
-        ctaText: '#ffffff',
-        footerBg: '#fafaf9',
-        footerText: '#71717a',
-        colorScheme: 'light',
-      }
-    : {
-        bodyBg: '#000000',
-        cardBg: '#0a0a0a',
-        cardBorder: '#27272a',
-        divider: '#18181b',
-        headerText: '#ffffff',
-        badgeBg: '#18181b',
-        badgeBorder: '#27272a',
-        badgeText: '#a1a1aa',
-        titleText: '#ffffff',
-        bodyText: '#d4d4d8',
-        mutedText: '#a1a1aa',
-        codeBg: '#111113',
-        codeBorder: '#27272a',
-        codeText: '#e4e4e7',
-        ctaBg: '#ffffff',
-        ctaText: '#000000',
-        footerBg: '#050505',
-        footerText: '#71717a',
-        colorScheme: 'dark',
-      };
+  const palette = {
+    bodyBg: '#000000',
+    cardBg: '#0a0a0a',
+    cardBorder: '#27272a',
+    divider: '#18181b',
+    headerText: '#ffffff',
+    badgeBg: '#18181b',
+    badgeBorder: '#27272a',
+    badgeText: '#a1a1aa',
+    titleText: '#ffffff',
+    bodyText: '#d4d4d8',
+    mutedText: '#a1a1aa',
+    codeBg: '#111113',
+    codeBorder: '#27272a',
+    codeText: '#e4e4e7',
+    ctaBg: '#ffffff',
+    ctaText: '#000000',
+    footerBg: '#050505',
+    footerText: '#71717a',
+    colorScheme: 'dark',
+  };
 
   const safeBadge = stripControlChars(badge);
   const safePreheader = stripControlChars(preheader);
@@ -461,7 +436,7 @@ export function renderCommonEmail({
       ? `<div style="margin:22px 0 6px 0;"><a href="${escapeHtml(safeCtaUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:11px 22px;background:${palette.ctaBg};color:${palette.ctaText};text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:0.04em;border-radius:6px;">${escapeHtml(safeCtaLabel)}</a></div>`
       : '';
 
-  const signatureHtml = includeSignature ? renderSignature(signature, { appearance }) : '';
+  const signatureHtml = includeSignature ? renderSignature(signature) : '';
   const preheaderHtml = safePreheader
     ? `<div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;">${escapeHtml(safePreheader)}</div>`
     : '';

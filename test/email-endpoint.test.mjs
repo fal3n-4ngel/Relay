@@ -119,7 +119,7 @@ test('POST /api/email dryRun returns rendered HTML with env signature and enforc
   assert.match(data.html, /https:\/\/example\.com/);
 });
 
-test('renderCommonEmail supports light theme, meta rows, bidi/control stripping, and env signature', () => {
+test('renderCommonEmail always renders dark theme, supports meta rows, bidi/control stripping, and env signature', () => {
   const sig = getSignatureFromEnv({
     RELAY_SIG_NAME: 'Ada Lovelace',
     RELAY_SIG_ROLE: 'Mathematician',
@@ -137,7 +137,8 @@ test('renderCommonEmail supports light theme, meta rows, bidi/control stripping,
     includeSignature: true,
   });
 
-  assert.match(html, /#f5f4f0/);
+  assert.match(html, /#0a0a0a/);
+  assert.doesNotMatch(html, /#f5f4f0/);
   assert.match(html, /Hi team,/);
   assert.match(html, /Line one<br \/>Line two/);
   assert.match(html, /relay&lt;script&gt;/);

@@ -268,7 +268,6 @@ export function createApp(getEnv = () => process.env) {
       ctaUrl: typeof body?.ctaUrl === 'string' ? body.ctaUrl.trim() : '',
       includeSignature: body?.includeSignature !== false,
       signature,
-      appearance: body?.appearance === 'light' ? 'light' : 'dark',
     });
 
     try {

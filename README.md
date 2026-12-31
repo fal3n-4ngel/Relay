@@ -6,7 +6,7 @@ Accepts structured events over HTTP (`POST /events`, `POST /events/batch`, `POST
 
 ## Features
 
-- **Unified Monochrome Templates**: All alerts, digests, webhooks, and custom emails share one clean layout with `dark` and `light` themes, strict HTML escaping, control-character/bidi stripping, and `http`/`https`/`mailto` URL sanitization.
+- **Unified Dark Monochrome Templates**: All alerts, digests, webhooks, and custom emails share one clean dark monochrome layout with strict HTML escaping, control-character/bidi stripping, and `http`/`https`/`mailto` URL sanitization.
 - **Configurable Signature**: Set `RELAY_SIG_*` environment variables to attach your name, role, email, and links to every email without hardcoding personal details in code.
 - **Serverless & Zero-Build**: Pure ESM Node.js (`>=20`) Hono app ready for Vercel (`vercel.json` -> `api/index.mjs`).
 - **Safe Dry-Run & Previews**: Preview rendered HTML/text via `POST /preview` or `dryRun: true` on `POST /email`.
@@ -37,7 +37,7 @@ Accepts structured events over HTTP (`POST /events`, `POST /events/batch`, `POST
 - `POST /events` — Process a single event (`alert`, `daily_digest`, `job_digest`, or custom webhook)
 - `POST /events/batch` — Process up to 25 events in one request (`{ "events": [...] }`)
 - `POST /preview` — Render an event to `{ subject, html, text, tags }` without sending
-- `POST /email` — Send a structured custom email (`paragraphs`, `bullets`, `meta`, `codeBlock`, `ctaLabel`/`ctaUrl`, `appearance`, `dryRun`)
+- `POST /email` — Send a structured custom email (`paragraphs`, `bullets`, `meta`, `codeBlock`, `ctaLabel`/`ctaUrl`, `dryRun`)
 
 ### Example Request
 
