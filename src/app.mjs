@@ -259,6 +259,7 @@ export function createApp(getEnv = () => process.env) {
       title: title.slice(0, 200),
       paragraphs,
       bullets,
+      codeBlock: typeof body?.codeBlock === 'string' ? body.codeBlock.trim().slice(0, 2000) : '',
       ctaLabel: typeof body?.ctaLabel === 'string' ? body.ctaLabel.trim().slice(0, 60) : '',
       ctaUrl: typeof body?.ctaUrl === 'string' ? body.ctaUrl.trim() : '',
     });

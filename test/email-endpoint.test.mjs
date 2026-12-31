@@ -93,6 +93,7 @@ test('POST /api/email dryRun returns rendered portfolio HTML and enforces allowl
       subject: 'Portfolio test',
       title: 'Test email',
       paragraphs: ['This is a test.'],
+      codeBlock: 'Copyright (c) 2026 fal3n-4ngel\nLicense: MIT',
       ctaLabel: 'visit site',
       ctaUrl: 'https://www.adithyakrishnan.com',
       dryRun: true,

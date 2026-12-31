@@ -218,6 +218,7 @@ export function renderPortfolioEmail({
   title,
   paragraphs = [],
   bullets = [],
+  codeBlock = '',
   ctaLabel = '',
   ctaUrl = '',
 }) {
@@ -238,6 +239,11 @@ export function renderPortfolioEmail({
           .map((b) => `<li style="margin-bottom:6px;">${escapeHtml(b)}</li>`)
           .join('')}</ul>`
       : '';
+
+  const safeCodeBlock = typeof codeBlock === 'string' ? codeBlock.trim() : '';
+  const codeBlockHtml = safeCodeBlock
+    ? `<pre style="margin:0 0 16px 0;padding:12px 14px;background:#111113;border:1px solid #27272a;border-radius:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;line-height:1.55;color:#e4e4e7;white-space:pre-wrap;overflow-x:auto;">${escapeHtml(safeCodeBlock)}</pre>`
+    : '';
 
   const safeCtaUrl = sanitizeUrl(ctaUrl);
   const ctaHtml =
@@ -274,6 +280,7 @@ export function renderPortfolioEmail({
         <div style="font-size:14.5px;line-height:1.7;color:#d4d4d8;">
           ${paragraphsHtml}
           ${bulletsHtml}
+          ${codeBlockHtml}
         </div>
         ${ctaHtml}
         <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:24px;border-top:1px solid #27272a;">
@@ -315,6 +322,7 @@ export function renderPortfolioEmail({
     '',
     ...safeParagraphs,
     ...(safeBullets.length > 0 ? ['', ...safeBullets.map((b) => `- ${b}`)] : []),
+    ...(safeCodeBlock ? ['', safeCodeBlock] : []),
     ...(safeCtaUrl && ctaLabel ? ['', `${ctaLabel}: ${safeCtaUrl}`] : []),
     '',
     '--',
