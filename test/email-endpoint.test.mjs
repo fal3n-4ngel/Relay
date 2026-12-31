@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createApp } from '../src/app.mjs';
 import { getSignatureFromEnv, renderCommonEmail, renderPortfolioEmail } from '../src/templates.mjs';
+import { secretsMatch } from '../src/security.mjs';
+import vercelHandler from '../api/index.mjs';
 
 function makeApp(extraEnv = {}) {
   return createApp(() => ({
@@ -177,4 +179,78 @@ test('POST /api/preview renders alert, daily_digest, and webhook with unified th
     assert.match(data.html, /sender@example\.com/);
     assert.match(data.html, /#0a0a0a/);
   }
+});
+
+test('POST /api/events enforces recipient validation and RELAY_ALLOWED_RECIPIENTS', async () => {
+  const app = makeApp({
+    RELAY_ALLOWED_RECIPIENTS: 'recipient@example.com',
+    DRY_RUN: 'true',
+  });
+
+  const crlfRes = await app.request('http://localhost/api/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-relay-secret': 'test-secret-123' },
+    body: JSON.stringify({
+      event_type: 'alert',
+      payload: { title: 'Test', to: 'ok@example.com\r\nBcc: evil@example.com' },
+    }),
+  });
+  assert.equal(crlfRes.status, 400);
+
+  const blockedTo = await app.request('http://localhost/api/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-relay-secret': 'test-secret-123' },
+    body: JSON.stringify({
+      event_type: 'alert',
+      payload: { title: 'Test', to: 'outsider@example.com' },
+    }),
+  });
+  assert.equal(blockedTo.status, 403);
+
+  const blockedBcc = await app.request('http://localhost/api/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-relay-secret': 'test-secret-123' },
+    body: JSON.stringify({
+      event_type: 'alert',
+      payload: { title: 'Test', bcc: 'outsider@example.com' },
+    }),
+  });
+  assert.equal(blockedBcc.status, 403);
+
+  const okRes = await app.request('http://localhost/api/events', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-relay-secret': 'test-secret-123' },
+    body: JSON.stringify({
+      event_type: 'alert',
+      payload: { title: 'Allowed', to: 'recipient@example.com' },
+    }),
+  });
+  assert.equal(okRes.status, 200);
+});
+
+test('secretsMatch handles mismatched lengths safely and Vercel adapter rejects >1MB & malformed host headers', async () => {
+  assert.equal(secretsMatch('short', 'much-longer-secret'), false);
+  assert.equal(secretsMatch('exact-secret', 'exact-secret'), true);
+
+  // Oversized body (> 1 MB) returns 413
+  const bigChunk = Buffer.alloc(1024 * 1024 + 64, 'a');
+  const oversizedReq = {
+    method: 'POST',
+    url: '/api/events',
+    headers: { 'x-forwarded-host': 'bad host!!', 'x-forwarded-proto': 'javascript' },
+    async *[Symbol.asyncIterator]() {
+      yield bigChunk;
+    },
+  };
+  let statusCode = 0;
+  let endPayload = '';
+  const mockRes = {
+    setHeader() {},
+    set statusCode(code) { statusCode = code; },
+    get statusCode() { return statusCode; },
+    end(buf) { endPayload = buf.toString(); },
+  };
+  await vercelHandler(oversizedReq, mockRes);
+  assert.equal(statusCode, 413);
+  assert.match(endPayload, /Payload too large/);
 });

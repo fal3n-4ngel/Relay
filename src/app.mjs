@@ -1,42 +1,20 @@
-import { timingSafeEqual } from 'node:crypto';
 import { Hono } from 'hono';
 import { processEvent, parsePayload } from './process.mjs';
 import { routeEvent } from './handlers/index.mjs';
 import { sendEmail } from './resend.mjs';
 import { getSignatureFromEnv, renderCommonEmail } from './templates.mjs';
+import {
+  createRateLimiter,
+  enforceAllowedRecipients,
+  isSafeSingleEmail,
+  parseValidatedRecipients,
+  secretsMatch,
+} from './security.mjs';
 
 const MAX_BATCH_SIZE = 25;
-const EMAIL_REGEX = /^[^\s@<>()[\]\\,;:"']+@[^\s@<>()[\]\\,;:"']+\.[^\s@<>()[\]\\,;:"']+$/;
-const CUSTOM_EMAIL_WINDOW_MS = 60 * 60 * 1000;
+const ONE_HOUR_MS = 60 * 60 * 1000;
 const CUSTOM_EMAIL_MAX_PER_HOUR = 10;
-const customEmailTimestamps = [];
-
-function isSafeSingleEmail(value) {
-  if (typeof value !== 'string') return false;
-  if (/[\r\n]/.test(value)) return false;
-  const trimmed = value.trim();
-  return trimmed.length <= 254 && EMAIL_REGEX.test(trimmed);
-}
-
-function checkCustomEmailRateLimit() {
-  const now = Date.now();
-  while (customEmailTimestamps.length > 0 && now - customEmailTimestamps[0] > CUSTOM_EMAIL_WINDOW_MS) {
-    customEmailTimestamps.shift();
-  }
-  if (customEmailTimestamps.length >= CUSTOM_EMAIL_MAX_PER_HOUR) {
-    return false;
-  }
-  customEmailTimestamps.push(now);
-  return true;
-}
-
-function secretsMatch(provided, expected) {
-  if (!provided || !expected) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
-}
+const EVENTS_MAX_PER_HOUR = 120;
 
 function extractToken(c) {
   const headerSecret = c.req.header('x-relay-secret');
@@ -92,6 +70,8 @@ async function authorizeAndParseJson(c, getEnv) {
 
 export function createApp(getEnv = () => process.env) {
   const app = new Hono();
+  const allowCustomEmail = createRateLimiter(CUSTOM_EMAIL_MAX_PER_HOUR, ONE_HOUR_MS);
+  const allowEvent = createRateLimiter(EVENTS_MAX_PER_HOUR, ONE_HOUR_MS);
 
   const healthHandler = (c) => {
     const env = typeof getEnv === 'function' ? getEnv() : getEnv;
@@ -120,6 +100,10 @@ export function createApp(getEnv = () => process.env) {
       return c.json({ ok: false, error: parsed.error }, 400);
     }
 
+    if (!allowEvent(1)) {
+      return c.json({ ok: false, error: 'Hourly event rate limit exceeded' }, 429);
+    }
+
     try {
       const result = await processEvent({
         eventType: parsed.eventType,
@@ -133,8 +117,11 @@ export function createApp(getEnv = () => process.env) {
         skipped: !!result.skipped,
       });
     } catch (err) {
+      if (err?.statusCode === 400 || err?.statusCode === 403) {
+        return c.json({ ok: false, error: err.message }, err.statusCode);
+      }
       console.error('Event processing failed:', err);
-      return c.json({ ok: false, error: err?.message || 'Failed to process event' }, 502);
+      return c.json({ ok: false, error: 'Failed to process event' }, 502);
     }
   };
 
@@ -174,6 +161,9 @@ export function createApp(getEnv = () => process.env) {
     if (events.length > MAX_BATCH_SIZE) {
       return c.json({ ok: false, error: `Batch exceeds max size of ${MAX_BATCH_SIZE}` }, 400);
     }
+    if (!allowEvent(events.length)) {
+      return c.json({ ok: false, error: 'Hourly event rate limit exceeded' }, 429);
+    }
 
     const results = await Promise.all(
       events.map(async (item, index) => {
@@ -195,7 +185,9 @@ export function createApp(getEnv = () => process.env) {
             skipped: !!result.skipped,
           };
         } catch (err) {
-          return { index, ok: false, event_type: parsed.eventType, error: err?.message || 'Failed' };
+          const safeError = err?.statusCode === 400 || err?.statusCode === 403 ? err.message : 'Failed to process event';
+          if (!err?.statusCode) console.error('Batch event failed:', err);
+          return { index, ok: false, event_type: parsed.eventType, error: safeError };
         }
       })
     );
@@ -209,23 +201,17 @@ export function createApp(getEnv = () => process.env) {
     if (auth.response) return auth.response;
 
     const { env, body } = auth;
-    const rawTo = body?.to ?? env.RESEND_TO;
-    if (!isSafeSingleEmail(rawTo)) {
-      return c.json({ ok: false, error: 'Invalid or missing single recipient email (to)' }, 400);
-    }
-    const to = rawTo.trim();
-
-    if (env.RELAY_ALLOWED_RECIPIENTS) {
-      const allowed = new Set(
-        String(env.RELAY_ALLOWED_RECIPIENTS)
-          .split(',')
-          .map((s) => s.trim().toLowerCase())
-          .filter(Boolean)
-      );
-      if (!allowed.has(to.toLowerCase())) {
-        return c.json({ ok: false, error: 'Recipient not in RELAY_ALLOWED_RECIPIENTS' }, 403);
+    let toList;
+    try {
+      toList = parseValidatedRecipients(body?.to ?? env.RESEND_TO, 'to');
+      if (!toList || toList.length !== 1) {
+        return c.json({ ok: false, error: 'Invalid or missing single recipient email (to)' }, 400);
       }
+      enforceAllowedRecipients(toList, env);
+    } catch (err) {
+      return c.json({ ok: false, error: err.message }, err?.statusCode || 400);
     }
+    const to = toList[0];
 
     const rawSubject = typeof body?.subject === 'string' ? body.subject.replace(/[\r\n]+/g, ' ').trim() : '';
     if (!rawSubject || rawSubject.length > 200) {
@@ -250,7 +236,7 @@ export function createApp(getEnv = () => process.env) {
     }
 
     const dryRun = Boolean(body?.dryRun) || env.DRY_RUN === 'true' || env.DRY_RUN === '1';
-    if (!dryRun && !checkCustomEmailRateLimit()) {
+    if (!dryRun && !allowCustomEmail(1)) {
       return c.json({ ok: false, error: 'Hourly custom email rate limit exceeded' }, 429);
     }
 
@@ -292,7 +278,8 @@ export function createApp(getEnv = () => process.env) {
         ...(dryRun ? { html, text } : {}),
       });
     } catch (err) {
-      return c.json({ ok: false, error: err?.message || 'Failed to send email' }, 500);
+      console.error('Custom email send failed:', err);
+      return c.json({ ok: false, error: 'Failed to send email' }, 500);
     }
   };
 

@@ -1,6 +1,7 @@
 import { pathToFileURL } from 'node:url';
 import { routeEvent } from './handlers/index.mjs';
 import { sendEmail } from './resend.mjs';
+import { enforceAllowedRecipients, parseValidatedRecipients } from './security.mjs';
 
 function sanitizeTagValue(value) {
   return String(value || 'unknown').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 256);
@@ -34,7 +35,13 @@ export async function processEvent({
 
   const dryRun = env.DRY_RUN === 'true' || env.DRY_RUN === '1';
   const from = email.from || env.RESEND_FROM || 'relay <onboarding@resend.dev>';
-  const to = email.to || env.RESEND_TO;
+  const toList = parseValidatedRecipients(email.to || env.RESEND_TO, 'to');
+  const ccList = parseValidatedRecipients(email.cc ?? safePayload.cc, 'cc');
+  const bccList = parseValidatedRecipients(email.bcc ?? safePayload.bcc, 'bcc');
+
+  enforceAllowedRecipients(toList, env);
+  enforceAllowedRecipients(ccList, env);
+  enforceAllowedRecipients(bccList, env);
 
   const tags = (email.tags || []).map((t) => ({
     name: sanitizeTagValue(t.name),
@@ -44,9 +51,9 @@ export async function processEvent({
   const result = await sendEmail({
     apiKey: env.RESEND_API_KEY,
     from,
-    to,
-    cc: email.cc ?? safePayload.cc,
-    bcc: email.bcc ?? safePayload.bcc,
+    to: toList,
+    cc: ccList,
+    bcc: bccList,
     subject: email.subject,
     html: email.html,
     text: email.text,
