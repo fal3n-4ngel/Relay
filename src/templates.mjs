@@ -208,3 +208,120 @@ export function renderDigestCard({ label, bodyHtml }) {
     </div>
   </div>`;
 }
+
+/**
+ * Render a monochrome portfolio-themed email (adithyakrishnan.com) from structured fields.
+ * All dynamic text is HTML-escaped and CTA URLs are protocol-validated.
+ */
+export function renderPortfolioEmail({
+  badge = 'note',
+  title,
+  paragraphs = [],
+  bullets = [],
+  ctaLabel = '',
+  ctaUrl = '',
+}) {
+  const safeParagraphs = Array.isArray(paragraphs)
+    ? paragraphs.map((p) => String(p ?? '').trim()).filter(Boolean)
+    : [];
+  const safeBullets = Array.isArray(bullets)
+    ? bullets.map((b) => String(b ?? '').trim()).filter(Boolean)
+    : [];
+
+  const paragraphsHtml = safeParagraphs
+    .map((p) => `<p style="margin:0 0 14px 0;">${escapeHtml(p)}</p>`)
+    .join('\n');
+
+  const bulletsHtml =
+    safeBullets.length > 0
+      ? `<ul style="margin:0 0 18px 0;padding-left:18px;color:#d4d4d8;">${safeBullets
+          .map((b) => `<li style="margin-bottom:6px;">${escapeHtml(b)}</li>`)
+          .join('')}</ul>`
+      : '';
+
+  const safeCtaUrl = sanitizeUrl(ctaUrl);
+  const ctaHtml =
+    safeCtaUrl && ctaLabel
+      ? `<div style="margin:22px 0 6px 0;"><a href="${escapeHtml(safeCtaUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:11px 22px;background:#ffffff;color:#000000;text-decoration:none;font-size:12.5px;font-weight:600;letter-spacing:0.04em;border-radius:6px;">${escapeHtml(ctaLabel)}</a></div>`
+      : '';
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+  <meta name="color-scheme" content="dark" />
+</head>
+<body style="margin:0;padding:24px 16px;background:#000000;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#f4f4f5;-webkit-font-smoothing:antialiased;">
+  <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="max-width:600px;margin:0 auto;background:#0a0a0a;border:1px solid #27272a;border-radius:10px;overflow:hidden;color:#f4f4f5;">
+    <tr>
+      <td style="padding:20px 32px;border-bottom:1px solid #18181b;">
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%">
+          <tr>
+            <td style="font-size:15px;font-weight:500;letter-spacing:-0.02em;color:#ffffff;">Adithya Krishnan</td>
+            <td align="right">${
+              badge
+                ? `<span style="display:inline-block;padding:3px 10px;background:#18181b;border:1px solid #27272a;border-radius:999px;font-size:10.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:#a1a1aa;">${escapeHtml(badge)}</span>`
+                : ''
+            }</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:28px 32px 24px 32px;">
+        <h2 style="margin:0 0 16px 0;font-size:22px;line-height:1.25;font-weight:500;color:#ffffff;letter-spacing:-0.025em;">${escapeHtml(title)}</h2>
+        <div style="font-size:14.5px;line-height:1.7;color:#d4d4d8;">
+          ${paragraphsHtml}
+          ${bulletsHtml}
+        </div>
+        ${ctaHtml}
+        <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="margin-top:24px;border-top:1px solid #27272a;">
+          <tr>
+            <td style="padding-top:14px;">
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="width:2px;background:#ffffff;border-radius:2px;"></td>
+                  <td style="padding-left:10px;">
+                    <div style="font-size:13.5px;font-weight:500;color:#ffffff;letter-spacing:-0.01em;line-height:1.25;">Adithya Krishnan</div>
+                    <div style="font-size:11.5px;color:#a1a1aa;font-weight:400;margin-top:1px;line-height:1.3;">Software Engineer &middot; Open Source</div>
+                    <div style="font-size:11.5px;color:#71717a;margin-top:6px;line-height:1.45;">
+                      <a href="mailto:hello@adithyakrishnan.com" style="color:#e4e4e7;text-decoration:none;">hello@adithyakrishnan.com</a><br />
+                      <a href="https://www.adithyakrishnan.com" style="color:#a1a1aa;text-decoration:none;">adithyakrishnan.com</a>
+                      <span style="color:#3f3f46;"> &middot; </span>
+                      <a href="https://github.com/fal3n-4ngel" style="color:#a1a1aa;text-decoration:none;">github</a>
+                      <span style="color:#3f3f46;"> &middot; </span>
+                      <a href="https://www.linkedin.com/in/fal3n-4ngel/" style="color:#a1a1aa;text-decoration:none;">linkedin</a>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding:12px 32px;background:#050505;border-top:1px solid #18181b;font-size:11.5px;color:#71717a;">
+        kerala, india &bull; adithyakrishnan.com
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const textParts = [
+    title,
+    '',
+    ...safeParagraphs,
+    ...(safeBullets.length > 0 ? ['', ...safeBullets.map((b) => `- ${b}`)] : []),
+    ...(safeCtaUrl && ctaLabel ? ['', `${ctaLabel}: ${safeCtaUrl}`] : []),
+    '',
+    '--',
+    'Adithya Krishnan',
+    'Software Engineer · Open Source',
+    'hello@adithyakrishnan.com | https://www.adithyakrishnan.com',
+  ];
+
+  return { html, text: textParts.join('\n') };
+}
