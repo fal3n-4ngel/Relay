@@ -106,7 +106,8 @@ function processPendingRows() {
       const rowNum = r + 1;
       if (!record.idempotencyKey) {
         const keySuffix = String(record.timestamp || record.title || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 40);
-        record.idempotencyKey = 'sheet-' + sheet.getSheetId() + '-r' + rowNum + '-' + keySuffix;
+        const contentLen = String(record.sections || record.items || record.message || '').length;
+        record.idempotencyKey = 'sheet-' + sheet.getSheetId() + '-r' + rowNum + '-' + keySuffix + '-' + contentLen;
       }
 
       try {
@@ -124,15 +125,22 @@ function processPendingRows() {
         });
 
         const code = res.getResponseCode();
+        let resBody = {};
+        try {
+          resBody = JSON.parse(res.getContentText() || '{}');
+        } catch (_) {}
 
         if (code >= 200 && code < 300) {
-          sheet.getRange(rowNum, statusIdx + 1).setValue('SENT');
+          sheet.getRange(rowNum, statusIdx + 1).setValue(resBody.skipped ? 'SKIPPED' : 'SENT');
           if (tsIdx !== -1 && !row[tsIdx]) {
             sheet.getRange(rowNum, tsIdx + 1).setValue(new Date().toISOString());
           }
         } else {
           sheet.getRange(rowNum, statusIdx + 1).setValue('ERROR ' + code + ': ' + res.getContentText().slice(0, 120));
         }
+
+        // Respect Resend's 2 req/sec rate limit when multiple rows are queued together
+        Utilities.sleep(600);
       } catch (err) {
         sheet.getRange(rowNum, statusIdx + 1).setValue('ERROR: ' + String(err.message || err).slice(0, 120));
       }
